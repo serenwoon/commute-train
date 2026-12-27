@@ -13,7 +13,7 @@ test('답마다 먼저 꼽은 동네와 가장 덜 끼는 동네를 고르고, �
   assert.equal(w.byAI([{ ai: 'A', places: P('가', '나') }], '가', 1, ride)[0].first.st, '나');
 });
 test('판정 글은 셈과 맞는다', () => {
-  assert.match(w.verdict(w.byAI([{ ai: 'A', places: P('가', '다') }, { ai: 'B', places: P('나') }], '강남', 1, ride), '강남'), /어느 AI든 .*9분 넘게.*다예요/);
-  assert.match(w.verdict(w.byAI([{ ai: 'A', places: P('가') }, { ai: 'B', places: P('나') }], '강남', 1, ride), '강남'), /B가 맨 먼저 꼽은 나가 9분으로 가장 덜/);
-  assert.match(w.verdict(w.byAI([{ ai: 'C', places: P('라') }], '강남', 1, ride), '강남'), /거의 넘기지 않고/); assert.match(w.verdict([{ ai: 'A', first: null }], '강남'), /동네가 없어요/);
+  assert.match(w.verdict(w.byAI([{ ai: 'A', places: P('가', '다') }, { ai: 'B', places: P('나') }], '강남', 1, ride), '강남'), /어느 AI든 .*9분 이상.*다예요/);
+  assert.match(w.verdict(w.byAI([{ ai: 'A', places: P('가') }, { ai: 'B', places: P('나') }], '강남', 1, ride), '강남'), /B가 첫 번째로 추천한 나가 9분으로 가장 짧아요/);
+  assert.match(w.verdict(w.byAI([{ ai: 'C', places: P('라') }], '강남', 1, ride), '강남'), /거의 넘지 않아요/); assert.match(w.verdict([{ ai: 'A', first: null }], '강남'), /동네가 없어요/);
 });

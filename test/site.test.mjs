@@ -35,5 +35,11 @@ test('끼워 맞춘 게임 코드가 문법에 맞고, 남은 자리표시가 �
 test('이번 주에 싣는 닷새 문제에 금요일까지 가는 길이 있고, 첫 화면의 월세 예산과 한도가 그 문제와 같다', () => {
   const five = JSON.parse(readFileSync(join(out, 'data/week.json'), 'utf8')).five; if (!five) return; // 답이 모자란 주에는 방 세 곳 고르기로 연다
   const ways = new Function(readFileSync(new URL('../src/week5.js', import.meta.url), 'utf8') + ';return waysOf;')()(five), home = body(pages.find(([f]) => f === 'index.html')[1]);
-  assert.equal(five.days.length, 5); assert.ok(ways.length > 0 && ways.length < 243); assert.ok(home.includes(`월세 합은 ${five.won}만 원`)); assert.ok(home.includes(`끼이는 시간은 ${five.limit}분까지`));
+  assert.equal(five.days.length, 5); assert.ok(ways.length > 0 && ways.length < 243); assert.ok(home.includes(`월세 합계 ${five.won}만 원`)); assert.ok(home.includes(`혼잡 시간 ${five.limit}분`));
+});
+// 게임에서 쓰지 않기로 한 말. 버티고개는 6호선 역 이름이다. 주석과 AI가 한 말(따옴표 안)은 보지 않는다
+const STALE = /버티(?!고개)|버텨|버틸|버틴|끼이|끼여|끼인|끼일|끼였|끼었|덜 끼|끼는 (방|동네)|견주|견줘|견줬|셈한|셈했|셈하|낱말|가운데값|닷새|사흘|나흘|맨 먼저 꼽|본보기|팔 힘/;
+test('버리기로 한 말이 쪽에도 게임 코드에도 남아 있지 않다', () => {
+  for (const [f, h] of pages) { const t = body(h).replace(/“[^”]*”/g, ''), m = t.match(STALE); assert.equal(m && t.slice(Math.max(0, m.index - 20), m.index + 20), null, f); }
+  for (const f of ['app.js', 'words.js', 'pick.js', 'card.js', 'week5.js', 'game.html']) { const t = readFileSync(new URL('../src/' + f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/ .*$/gm, ''), m = t.match(STALE); assert.equal(m && t.slice(Math.max(0, m.index - 30), m.index + 30), null, f); }
 });

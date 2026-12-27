@@ -1,14 +1,14 @@
 // 주소마다 다른 공유 그림을 내 컴퓨터의 크롬으로 찍어 public/og/ 에 둔다. 이미 있는 그림은 건너뛴다.
-//   node scripts/build.mjs && node scripts/og.mjs [--all]     그 뒤에 다시 build
+//   node scripts/build.mjs && node scripts/og.mjs [--all | --only=og/to-,og/week]    그 뒤에 다시 build
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-const at = p => new URL('../' + p, import.meta.url), { base } = JSON.parse(readFileSync(at('site.json'))), W = JSON.parse(readFileSync(at('dist/data/week.json'))), all = process.argv.includes('--all'), PORT = 8799;
+const at = p => new URL('../' + p, import.meta.url), { base } = JSON.parse(readFileSync(at('site.json'))), W = JSON.parse(readFileSync(at('dist/data/week.json'))), all = process.argv.includes('--all'), only = (process.argv.find(x => x.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean), PORT = 8799;
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', S = W.slug, jobs = [];
-const job = (file, path, title, sub) => { if (all || !existsSync(at('public/' + file))) jobs.push({ file, path, title, sub }); };
-job('og/home.jpg', '', '자취방 계약 전에\n출근부터', 'AI가 추천한 동네에서\n아침 8시 열차를 타 봐요');
-job('og/week.jpg', '', 'AI가 추천한\n자취 동네', '타 보면 얼마나 끼일까요?');
-for (const b of W.offices) job(`og/to-${S[b]}.jpg`, `to/${S[b]}/`, `${b} 출근\n어디 살아야\n덜 끼일까`, 'AI가 추천한 동네에서\n아침 8시 열차를 타 봐요');
+const job = (file, path, title, sub) => { if (only.length ? only.some(x => file.startsWith(x)) : all || !existsSync(at('public/' + file))) jobs.push({ file, path, title, sub }); };
+job('og/home.jpg', '', '자취방 계약 전에\n출근부터', 'AI가 추천한 동네에서\n5일 출근에 도전하세요');
+job('og/week.jpg', '', 'AI가 추천한\n자취 동네', '직접 타 보면 얼마나 붐빌까요?');
+for (const b of W.offices) job(`og/to-${S[b]}.jpg`, `to/${S[b]}/`, `${b} 출근\n어디 살아야\n덜 붐빌까`, 'AI가 추천한 동네에서\n아침 8시 열차를 타 봐요');
 for (const a of W.page) { const o = W.offices.find(b => b !== a); job(`og/from-${S[a]}.jpg`, `from/${S[a]}/${S[o]}/`, `${a}에서\n자취하면\n출근길은`, 'N'); }
 for (const { st: a, n } of W.top) if (n > 1 && S[a] && W.page.includes(a)) for (const b of W.offices) if (a !== b) job(`og/${S[a]}-${S[b]}.jpg`, `from/${S[a]}/${S[b]}/`, `${a}에서\n${b}까지\n아침 8시`, 'N');
 if (!jobs.length) { console.log('새로 찍을 그림이 없습니다'); process.exit(); }

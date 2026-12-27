@@ -19,15 +19,15 @@ function byAI(ais, dst, slot, ride) {
   });
 }
 function verdict(rows, dst) {
-  const l = rows.filter(r => r.first); if (!l.length) return '이번 주 답에는 역으로 이을 동네가 없어요.';
+  const l = rows.filter(r => r.first); if (!l.length) return '이번 주 답변에는 역과 연결할 동네가 없어요.';
   const low = Math.min(...l.map(r => r.first.over)), free = [...new Set(l.filter(r => r.best.over < 1 && r.best.i).map(r => r.best.st))], w = l.find(r => r.first.over === low);
-  if (low >= 3 && free.length) return `${ro(dst)} 출근하면 어느 AI든 맨 먼저 꼽은 동네에서 ${Math.floor(low)}분 넘게 정원 넘긴 칸에 서 있어요. 같은 답을 더 내려가면 안 그런 동네도 나와요. ${free.join(', ')}${batchim(free[free.length - 1]) ? '이에요' : '예요'}.`;
-  if (low < 1) return `${ro(dst)} 출근하면 ${josa(w.ai, '이', '가')} 맨 먼저 꼽은 ${w.first.st}에서 정원을 거의 넘기지 않고 가요.`;
-  return `${ro(dst)} 출근하면 ${josa(w.ai, '이', '가')} 맨 먼저 꼽은 ${josa(w.first.st, '이', '가')} ${ro(mins(w.first.over))} 가장 덜 끼여요.`;
+  if (low >= 3 && free.length) return `${ro(dst)} 출근하면 어느 AI든 첫 번째로 추천한 동네는 혼잡 시간이 ${Math.floor(low)}분 이상이에요. 같은 답변에서 혼잡 시간이 1분도 안 되는 동네는 ${free.join(', ')}${batchim(free[free.length - 1]) ? '이에요' : '예요'}.`;
+  if (low < 1) return `${ro(dst)} 출근하면 ${josa(w.ai, '이', '가')} 첫 번째로 추천한 ${w.first.st}에서는 정원을 거의 넘지 않아요.`;
+  return `${ro(dst)} 출근하면 혼잡 시간은 ${josa(w.ai, '이', '가')} 첫 번째로 추천한 ${josa(w.first.st, '이', '가')} ${ro(mins(w.first.over))} 가장 짧아요.`;
 }
 // 네 주 동안 이 동네를 꼽은 답이 붐빔을 말했는지
 function crowdLine(st, n, c, lines, weeks) {
-  if (!n) return `${josa(st, '은', '는')} 최근 ${weeks}주 답에 나오지 않았어요.`;
+  if (!n) return `${josa(st, '은', '는')} 최근 ${weeks}주 답변에 나오지 않았어요.`;
   const L = lines.map(x => x + '호선').join('이나 ');
-  return `최근 ${weeks}주 동안 ${josa(st, '을', '를')} 꼽은 답 ${n}편 가운데 ${josa(L, '이', '가')} 붐빈다고 말한 답은 ${c ? c + '편이에요' : '없어요'}.`;
+  return `최근 ${weeks}주 동안 ${josa(st, '을', '를')} 추천한 답변 ${n}개 중 ${josa(L, '이', '가')} 붐빈다고 말한 답변은 ${c ? c + '개예요' : '없어요'}.`;
 }

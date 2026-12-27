@@ -17,7 +17,7 @@ function paintCard(c, d) {
   box(84 + aw + 28, 94, 996 - bw - 28 - (84 + aw + 28), 12, 6, '#d5ddd8'); x.fillStyle = LINE[d.line]; x.beginPath(); x.arc((84 + aw + 996 - bw) / 2, 100, 27, 0, 7); x.fill(); txt(d.line, (84 + aw + 996 - bw) / 2, 112, `900 34px ${SANS}`, '349'.includes(d.line) ? '#10241a' : '#fff', 'center');
   // 종이
   const P = { x: 48, y: 206, w: 984, h: 560 }, pad = 48; box(P.x, P.y, P.w, P.h, 10, '#fff');
-  txt(`${d.ai}${batchim(d.ai) ? '이' : '가'} ${josa(d.a, '을', '를')} 권하며 한 말`, P.x + pad, P.y + 72, `700 32px ${SANS}`, '#4b5f54');
+  txt(`${d.ai}${batchim(d.ai) ? '이' : '가'} ${josa(d.a, '을', '를')} 추천하며 한 말`, P.x + pad, P.y + 72, `700 32px ${SANS}`, '#4b5f54');
   let f = 62, rows; const lay = () => {
     const font = `900 ${f}px ${SANS}`, pen = `${f * 1.36}px ${PEN}`, gap = f * .27, l = [[]]; let px = 0;
     d.parts.forEach((p, i) => {
@@ -28,7 +28,7 @@ function paintCard(c, d) {
   };
   const high = l => l.reduce((n, r) => n + f * (r.some(q => q.i === d.at) && d.to ? 2.35 : 1.42), 0), broad = l => Math.max(...l.map(r => { const q = r[r.length - 1]; return q.x + q.h + q.wide; }));
   while (f > 30) { rows = lay(); if (high(rows) <= P.h - 166 && broad(rows) <= P.w - pad * 2 + 4) break; f -= 2; } if (!rows) rows = lay();
-  txt(d.to ? '빨간 글씨는 게임에서 타 본 사람이 고쳐 썼어요' : '동그라미는 게임에서 타 본 사람이 쳤어요', P.x + pad, P.y + P.h - 36, `500 26px ${SANS}`, '#a8201a');
+  txt(d.to ? '빨간 글씨는 게임을 해 본 사람이 바꾼 말이에요' : '동그라미는 게임을 해 본 사람이 그렸어요', P.x + pad, P.y + P.h - 36, `500 26px ${SANS}`, '#a8201a');
   let y = P.y + 98 + Math.max(0, (P.h - 166 - high(rows)) / 2);
   for (const r of rows) {
     const on = r.some(q => q.i === d.at) && d.to; y += f * (on ? 2.35 : 1.42); const base = y - f * .32;
@@ -44,5 +44,5 @@ function paintCard(c, d) {
   const big = `900 118px ${SANS}`; txt(`${d.n}명`, 48, 900, big, '#fff'); const nw = x.measureText(`${d.n}명`).width;
   txt(`아침 ${d.at8}, 정원 ${d.cap}명인 한 칸에`, 48 + nw + 34, 846, `700 34px ${SANS}`, '#fff'); txt(d.time, 48 + nw + 34, 896, `700 34px ${SANS}`, '#fff');
   x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(48, 944, 984, 2);
-  txt(`AI의 말: GenRank.com, ${d.when} 측정`, 48, 990, `500 25px ${SANS}`, '#fff'); txt('사람 수: 지하철 혼잡도 공공데이터로 셈', 48, 1028, `500 25px ${SANS}`, '#fff'); txt('자취방 계약 전에 출근부터', 1032, 1028, `900 27px ${SANS}`, '#fff', 'right');
+  txt(`AI의 말: GenRank.com, ${d.when} 측정`, 48, 990, `500 25px ${SANS}`, '#fff'); txt('사람 수: 지하철 혼잡도 공공데이터로 계산', 48, 1028, `500 25px ${SANS}`, '#fff'); txt('자취방 계약 전에 출근부터', 1032, 1028, `900 27px ${SANS}`, '#fff', 'right');
 }
