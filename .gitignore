@@ -1,0 +1,26 @@
+.env
+.DS_Store
+__pycache__/
+node_modules/
+dist/
+*.tmp
+
+# 공공데이터 원자료. 받는 곳은 README에 있다
+data/address/
+data/address9/
+data/congestion/
+data/congestion9/
+data/distance/
+data/distance9/
+data/rent/
+data/transfer/
+
+# 시험판과 한 번 쓴 셈
+prototype/
+/check.txt
+/result.txt
+count/check.py
+count/peek.py
+count/peek2.py
+count/final.py
+count/export_proto.py

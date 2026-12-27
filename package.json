@@ -1,0 +1,11 @@
+{
+  "name": "commute-train", "version": "1.0.0", "private": true, "type": "module",
+  "description": "AI가 추천한 동네에서 아침 8시 지하철을 타고 AI가 한 말을 고쳐 쓰는 게임",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "fetch": "node scripts/fetch-genrank.mjs",
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

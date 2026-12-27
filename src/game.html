@@ -1,0 +1,96 @@
+<main id="game" data-way="look" data-from="{{from}}" data-to="{{to}}">
+  <div id="sign"><b id="from">{{from}}</b><div id="track"><span id="dot" class="ln"></span></div><b id="to">{{to}}</b></div>
+  <div id="meter" class="wait"><span id="count">0명</span><span id="cap">탄 사람 (정원 <i id="capn">160</i>명)</span><button id="skip" type="button" hidden>건너뛰기</button></div>
+  <div id="stage"><canvas id="car" role="img" aria-label="위에서 내려다본 지하철 문 앞. 노란 패딩을 입고 휴대폰을 든 사람이 나예요."></canvas><div id="toast" role="status"></div></div>
+  <div id="talk"><p id="tq"></p><p id="tby"></p><div class="quota" id="tquota" hidden><i></i><b></b><span></span></div></div>
+  <div id="arm"><span id="armtxt">팔 힘</span><div id="bar"><div id="fill"></div></div><div id="lives" role="img" aria-label="남은 기회"><i></i><i></i><i></i></div></div>
+  <div id="pads"><div class="pad" id="pl">왼손 엄지</div><button type="button" id="like" aria-label="이 방 찜하기"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21C12 21 3.6 15.6 1.8 11 .4 7.2 2.6 3.6 6.2 3.4 8.6 3.2 10.8 4.6 12 6.8 13.2 4.6 15.4 3.2 17.8 3.4 21.4 3.6 23.6 7.2 22.2 11 20.4 15.6 12 21 12 21Z"/></svg><svg viewBox="0 0 24 24"><path d="M12 21C12 21 3.6 15.6 1.8 11 .4 7.2 2.6 3.6 6.2 3.4 8.6 3.2 10.8 4.6 12 6.8 13.2 4.6 15.4 3.2 17.8 3.4 21.4 3.6 23.6 7.2 22.2 11 20.4 15.6 12 21 12 21Z"/></svg></i><span id="liked">찜 0/3</span></button><div class="pad" id="pr">오른손 엄지</div></div>
+
+  <section class="sheet" id="start">
+    <h1>{{h1}}</h1>
+    <p id="lead">{{lead}}</p>
+    <div id="wkbox"><ol class="tiles" id="wtiles"><li><b>월</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>화</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>수</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>목</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>금</b><span>&nbsp;</span><small>&nbsp;</small></li></ol><div class="gauges" id="wgauge"><p><small>남은 월세 예산</small><b></b><i><u></u></i></p><p><small>끼인 시간</small><b></b><i><u></u></i></p></div></div>
+    <div class="pick one" id="ends"><button type="button" id="ph" aria-haspopup="dialog" hidden><small>집에서 가까운 역</small>{{from}}</button><button type="button" id="pw" aria-haspopup="dialog"><small>회사에서 가까운 역</small>{{to}}</button></div>
+    <div id="via" hidden></div>
+    <button type="button" id="ride" disabled>열차 자료를 불러오고 있어요</button>
+    <div id="fail" role="alert" hidden><p></p><button type="button">다시 불러오기</button></div>
+    <div class="opt"><button type="button" id="alt" disabled>살고 싶은 동네를 직접 고르기</button><button type="button" id="back5" hidden>닷새 출근 하기</button><a href="#more">숫자만 보기</a></div>
+    <p class="small src" id="src">출처: <a href="{{q}}">GenRank.com</a>, <span id="wk">{{week}}</span> 측정<span id="old"></span></p>
+  </section>
+
+  <section class="sheet" id="find" role="dialog" aria-labelledby="ftitle" hidden>
+    <header><h2 id="ftitle"></h2><button type="button" id="fclose">닫기</button></header>
+    <input id="q" type="text" placeholder="역 이름" aria-label="역 이름" autocomplete="off" enterkeyhint="search">
+    <div id="tabs"></div>
+    <div id="list"></div>
+  </section>
+
+  <section class="sheet full" id="choose" aria-labelledby="ctitle" hidden>
+    <h2 id="ctitle"></h2>
+    <p id="csub">AI가 권한 말만 보고, 아침 8시에 가장 덜 끼일 방을 고르세요.</p>
+    <div class="gauges" id="cgauge" hidden><p><small>남은 월세 예산</small><b></b><i><u></u></i></p><p><small>끼인 시간</small><b></b><i><u></u></i></p></div>
+    <div id="slips"></div>
+    <p class="small" id="cnote">큰 숫자는 보증금/월세(만 원)예요. 실제로 계약된 방이라 지금 구할 수는 없어요.</p>
+    <button type="button" class="plain" id="cback">회사 바꾸기</button>
+  </section>
+
+  <section class="sheet full" id="day" aria-labelledby="dtitle" hidden>
+    <p id="dfrom"></p>
+    <h2 id="dtitle"></h2>
+    <p id="dline"></p>
+    <dl class="rank" id="drank"></dl>
+    <h3 id="dsum"></h3>
+    <div class="gauges" id="dgauge"><p><small>남은 월세 예산</small><b></b><i><u></u></i></p><p><small>끼인 시간</small><b></b><i><u></u></i></p></div>
+    <ol class="tiles" id="dtiles"><li><b>월</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>화</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>수</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>목</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>금</b><span>&nbsp;</span><small>&nbsp;</small></li></ol>
+    <button type="button" class="big" id="dnext"></button>
+  </section>
+
+  <section class="sheet full" id="fix" aria-labelledby="xtitle" hidden>
+    <button type="button" class="plain" id="xskip">넘어가기</button>
+    <p id="xfrom"></p>
+    <h2 id="xtitle"></h2>
+    <div class="pack"><i></i><u></u><b></b><em></em></div>
+    <form id="xform">
+      <p id="xask"></p>
+      <div id="paper"></div>
+      <p class="small" id="xhow">다른 낱말을 누르면 그 낱말을 고칠 수 있어요.</p>
+      <div id="xhints" role="group" aria-label="본보기 낱말"></div>
+      <button type="submit" id="xsave" disabled>고친 말 남기기</button>
+      <button type="button" class="plain" id="xok">타 보니 맞는 말이에요</button>
+    </form>
+  </section>
+
+  <section class="sheet" id="end" hidden>
+    <h2 id="etitle"></h2>
+    <p id="eline"></p>
+    <div id="wkend" hidden><ol class="tiles" id="etiles"><li><b>월</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>화</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>수</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>목</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>금</b><span>&nbsp;</span><small>&nbsp;</small></li></ol><div class="gauges" id="egauge"><p><small>남은 월세 예산</small><b></b><i><u></u></i></p><p><small>끼인 시간</small><b></b><i><u></u></i></p></div><button type="button" class="big" id="wsend">친구에게 결과 보내기</button><p class="small" id="wtold" role="status"></p></div>
+    <div id="mycard" hidden><canvas id="card" role="img"></canvas><div class="two"><button type="button" id="cshare">친구에게 보내기</button><button type="button" id="csave">그림으로 저장</button></div><p class="small" id="ctold" role="status"></p></div>
+    <div id="trio" hidden><h3>세 방을 견줘 보면</h3><dl class="rank" id="trank"></dl><p class="small">막대는 정원을 넘긴 칸에 서 있는 시간이에요.</p></div>
+    <div class="two go2" id="more3" hidden><button type="button" id="next3">다음 방 세 곳 보기</button><button type="button" id="hold">직접 버텨 보기</button></div>
+    <div id="wkmore" hidden><h3>날마다 어디서 탔나</h3><dl class="five" id="wlist"></dl>
+    <div class="todo"><button type="button" id="mywork">내 회사로 해 보기</button><button type="button" id="whome">첫 화면으로</button></div>
+    <p class="small" id="wsrc"></p></div>
+    <div id="oneway">
+    <div class="pack" id="pack"><i></i><u></u><b></b><em></em></div>
+    <p class="small" id="epack"></p>
+    <div id="said"></div>
+    <div id="myrooms"><h3 id="rtitle"></h3>
+    <div id="rooms"></div>
+    <div id="deal" aria-live="polite" hidden></div>
+    <p class="small" id="rnote"></p></div>
+    <h3>계약하기 전에 할 일</h3>
+    <div class="todo"><button type="button" id="ics"></button><button type="button" id="send">친구에게 이 열차 보내기</button><a id="page" hidden></a></div>
+    <p class="small" id="told" role="status"></p>
+    <h3 id="atitle"></h3>
+    <div id="aitable"></div>
+    <h3>출발 시각을 바꿔 타기</h3>
+    <div class="times" id="times"></div>
+    <h3 id="ktitle"></h3>
+    <dl class="rank" id="rank"></dl>
+    <p class="small" id="knote">막대는 정원을 넘긴 칸에 서 있는 시간이고, 짧은 순서예요. 월세는 16~24㎡ 방을 보증금 1,000만 원에 맞춘 가운데값이에요.</p>
+    <div class="two"><button type="button" id="again">다시 타기</button><button type="button" id="other">첫 화면으로</button></div>
+    <label id="onebox"><input type="checkbox" id="one">버틸 때 한 손으로 하기</label>
+    </div>
+    <p class="small" style="margin-top:16px">사람 수는 평일 30분 평균 혼잡도에 한 칸 정원을 곱했어요. 열차와 칸에 따라 더 붐빌 수 있어요. 1~9호선만 타는 가장 빠른 길이고, 역마다 30초 서고 갈아탈 때 5분 기다린다고 셈했어요. 아침 출근만 한 해 245일로 쳤어요. <a href="{{base}}how/">셈한 방법과 자료</a></p>
+  </section>
+</main>
