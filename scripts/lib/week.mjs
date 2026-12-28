@@ -26,3 +26,9 @@ export function about(sum, st, lines) {
     .sort((x, y) => worth(y) - worth(x) || (x.week < y.week ? 1 : -1));
   return { n: who.length, now: sum.ais.filter(a => a.places.some(p => p.st === st)).map(a => a.ai), said, crowd: who.filter(a => a.crowded && lineOf(a.crowded).some(l => lines.includes(l))).length };
 }
+// 답변마다 회사를 하나씩 대 본다. 첫 번째로 추천한 동네가 그 답변에서 가장 덜 붐비는 경우(same, 1분 안쪽)와, 5분 이상 덜 붐비는 동네가 같은 답변에 따로 있는 경우(far)
+export function gapOf(answers, offices, over) {
+  let n = 0, same = 0, far = 0; const used = answers.map(a => [...new Set(a.places.map(p => p.st))]).filter(l => l.length > 1);
+  for (const l of used) for (const b of offices) { const c = l.filter(s => s !== b).map(s => over(s, b)); if (c.length < 2) continue; const d = c[0] - Math.min(...c); n++; if (d < 1) same++; if (d >= 5) far++; }
+  return { answers: used.length, n, same, far };
+}

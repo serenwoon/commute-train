@@ -17,3 +17,7 @@ test('판정 글은 셈과 맞는다', () => {
   assert.match(w.verdict(w.byAI([{ ai: 'A', places: P('가') }, { ai: 'B', places: P('나') }], '강남', 1, ride), '강남'), /B가 첫 번째로 추천한 나가 9분으로 가장 짧아요/);
   assert.match(w.verdict(w.byAI([{ ai: 'C', places: P('라') }], '강남', 1, ride), '강남'), /거의 넘지 않아요/); assert.match(w.verdict([{ ai: 'A', first: null }], '강남'), /동네가 없어요/);
 });
+test('다음 문제는 잰 일요일의 다음다음 월요일에 나온다', () => {
+  const nextOn = new Function(readFileSync(new URL('../src/words.js', import.meta.url), 'utf8') + ';return nextOn;')();
+  assert.equal(nextOn('2026-12-27'), '2027-01-04'); assert.equal(nextOn('2027-02-21'), '2027-03-01'); assert.equal(new Date(nextOn('2026-12-20')).getUTCDay(), 1);
+});

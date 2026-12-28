@@ -11,6 +11,8 @@ const lineName = k => k[0] + '호선' + (k === '9급' ? ' 급행' : '');
 const day2 = w => `${+w.slice(5, 7)}월 ${+w.slice(8, 10)}일`;
 const Q_URL = 'https://www.genrank.com/ko-kr/q/';
 const E_URL = slug => 'https://www.genrank.com/ko-kr/e/' + encodeURIComponent(slug);
+// 다음 문제가 나오는 날. GenRank가 일요일에 재고, 이 사이트는 그다음 주 월요일 아침에 새 답을 받는다
+const nextOn = w => new Date(Date.parse(w) + 8 * 864e5).toISOString().slice(0, 10);
 // AI 답 하나마다: 맨 먼저 꼽은 동네와, 같은 답에 나온 동네 가운데 정원을 넘긴 칸에 가장 짧게 서 있는 동네
 function byAI(ais, dst, slot, ride) {
   return ais.map(a => {
@@ -31,3 +33,7 @@ function crowdLine(st, n, c, lines, weeks) {
   const L = lines.map(x => x + '호선').join('이나 ');
   return `최근 ${weeks}주 동안 ${josa(st, '을', '를')} 추천한 답변 ${n}개 중 ${josa(L, '이', '가')} 붐빈다고 말한 답변은 ${c ? c + '개예요' : '없어요'}.`;
 }
+// 5일 출근의 첫 줄. 첫 HTML과 화면이 같은 말을 쓴다
+const rule5 = wk => `월세 합계 ${comma(wk.won)}만 원, 혼잡 시간 ${wk.limit}분 제한!`;
+const pitch5 = wk => `AI가 추천한 동네에서 ${wk.to}까지, 5일만 출근해 보세요!`;
+const how5 = wk => `<b>${rule5(wk)}</b><span>혼잡 시간은 정원을 넘긴 칸에 타고 있는 시간이에요.</span>`;

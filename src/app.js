@@ -22,6 +22,7 @@ const ID = n => NET.st.findIndex(x => x[0] === n && x.length > 1), nm = i => NET
 let failed = !WEEK; if (failed) WEEK = { ais: [], top: [], by: {}, offices: ['강남', '여의도', '광화문', '구로디지털단지', '잠실'], slug: {}, page: [], fresh: [], total: 0, weeks: 4 };
 // 최근 네 주 답에 두 번 넘게 나온 동네와 그 수
 const TOP = new Map(WEEK.top.filter(t => t.n > 1).slice(0, 14).map(t => [ID(t.st), t.n]).filter(([i]) => i >= 0)), WORK = WEEK.offices.map(ID).filter(i => i >= 0);
+const genA = (st, t) => `<a href="${E_URL((WEEK.by[st] || {}).slug || st)}" target="_blank" rel="noopener">${t || `GenRank.com에서 ${st} 보기`}</a>`, genList = l => 'GenRank.com에서 보기: ' + l.map(st => genA(st, st)).join(', ');
 const badge = L => `<span class="ln" data-line="${L}">${L}</span>`, esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const rides = new Map(), tripOf = (st, to, sl) => { const k = st + '>' + to; if (!rides.has(k)) rides.set(k, makeRoute(ID(st), ID(to))); return tally(rides.get(k), sl); };
 /* 방: [동, 계약한 날, 보증금, 월세, 넓이, 갈래, 층, 지은 해] */
@@ -31,13 +32,14 @@ const size = c => `${Math.round(c[4])}⁠㎡(${(c[4] / 3.3058).toFixed(1)}평)`;
 const card = c => [`보증금 ${comma(c[2])}만`, c[0], NET.kind[c[5]] + floorOf(c), size(c), c[7] ? `${c[7]}년 지음` : '', day(c[1])].filter(Boolean);
 const seenOf = s => s.read ? roomAt(s) + 1 : 0;
 // 보증금 1,000만 원에 맞춘 월세. 같은 건물 계약끼리 견주면 보증금 1,000만 원이 월 5만 원과 맞바뀐다(가운데값)
-const level = r => r[3] + 5 * (r[2] - 1000) / 1000, band = r => r[4] < 16 ? 0 : r[4] < 24 ? 1 : 2, YEAR = 245;
+const level = r => r[3] + 5 * (r[2] - 1000) / 1000, band = r => r[4] < 16 ? 0 : r[4] < 24 ? 1 : 2;
 const won = m => { const t = Math.max(1, Math.round(m * 10)); return (t >= 10 ? Math.floor(t / 10) + '만' + (t % 10 ? ' ' : '') : '') + (t % 10 ? t % 10 + '천' : '') + ' 원'; };
 const six = l => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, ROOMS); };
 
 
 /*PICK*/
 /*WEEK5*/
+/*FIVE*/
 /*CAR*/
 /*CARD*/
 /* 누르기 */
@@ -67,7 +69,7 @@ addEventListener('blur', () => { touch.clear(); keys.clear(); });
 /* 진행 */
 const riding = () => way === 'hold' && (mode === 'ride' || mode === 'ready');
 const ask = new URLSearchParams(location.search), old = $('game').dataset.preset ? null : store.get(), pick = (...l) => l.map(n => n ? ID(n) : -1).find(i => i >= 0);
-let inWeek = !$('game').dataset.preset && !ask.has('from') && !ask.has('to'), way = 'look', own = !!$('game').dataset.own || ask.has('from'), trio = null, mine = null, room1 = null, word = null, games = 0, wins = 0; const used = new Set();
+let inWeek = !$('game').dataset.own && !ask.has('from'), way = 'look', own = !!$('game').dataset.own || ask.has('from'), trio = null, mine = null, room1 = null, word = null, games = 0, wins = 0; const used = new Set();
 let mode = 'title', src = pick(ask.get('from'), old && old.from, $('game').dataset.from), dst = pick(ask.get('to'), old && old.to, $('game').dataset.to), route = makeRoute(src, dst), slot = Math.max(0, [0, 1, 2].indexOf(+(ask.get('t') ?? 1))), s = null, toastT = 0, last = 0, acc = 0, boardT = 0, clock = 0;
 function toast(t, info, sec) { $('toast').textContent = t; $('toast').className = 'on' + (info ? ' info' : ''); toastT = sec || 1.1; }
 function fresh(sl, look) {
@@ -76,7 +78,7 @@ function fresh(sl, look) {
 let cnt = 0; // 한 칸에 탄 사람 수. 화면에는 문 둘레에 선 사람만 보인다
 const load = () => people(s.legs[s.i].load, s.legs[s.i].cap);
 // 첫 화면 뒤에는 고른 길에서 가장 붐비는 구간을 보여 준다
-function busy() { $('skip').hidden = true; fresh(slot); s.demo = true; s.i = route.seg.indexOf(tally(route, slot).top); s.phase = 'ride'; s.gap = .6; while (board(load(), true)); cnt = load(); sign(); }
+function busy(look) { $('skip').hidden = true; fresh(slot, look); s.demo = true; s.i = route.seg.indexOf(tally(route, slot).top); s.phase = 'ride'; s.gap = .6; while (board(load(), true)); cnt = load(); sign(); }
 function sign() {
   const l = s.legs[s.i], n = l.from.length + l.to.length; $('from').textContent = l.from; $('to').textContent = l.to; $('sign').className = n > 12 ? 'longer' : n > 9 ? 'long' : '';
   root.dataset.line = $('dot').dataset.line = $('dot').textContent = l.line; $('capn').textContent = l.cap;
@@ -92,35 +94,38 @@ const mask = (t, names) => hide(t, names).map(([x, h]) => h ? `<i class="hid" st
 function choose() {
   const b = nm(dst), over = st => tripOf(st, b, 1).over, l = three(deckOf(WEEK.ais, b, linesOf), over, used, Math.random);
   if (!l) { own = true; home0(); return; }
-  $('ctitle').textContent = `${b}까지 출근할 방을 고르세요!`; $('csub').textContent = 'AI 추천만 보고, 아침 8시에 가장 덜 붐빌 방을 맞혀 보세요!'; $('cgauge').hidden = true; $('cnote').textContent = '큰 숫자는 보증금/월세(만 원)예요. 실제 계약된 방이라 지금은 구할 수 없어요.'; $('cback').textContent = '회사 바꾸기';
+  $('ctitle').innerHTML = `${board5(b)}<span>${b}까지 출근할 방을 고르세요!</span>`; $('csub').textContent = 'AI 추천만 보고, 아침 8시에 가장 덜 붐빌 방을 맞혀 보세요!'; $('cgauge').hidden = true; $('cnote').textContent = '큰 숫자는 보증금/월세(만 원)예요. 실제 계약된 방이라 지금은 구할 수 없어요.'; $('cback').textContent = '나가기';
   slipsOf(l.map(x => ({ ...x, i: ID(x.st), room: roomFor(ID(x.st)), over: over(x.st) })));
 }
+// 전단지 색종이. 날마다 다른 세 장이 붙는다. 아래 쪽지는 이름 길이에 맞춰 자른다
+const PAPER = ['white', 'pink', 'lemon', 'sky', 'green'], paperOf = (n, k) => PAPER[(n * 2 + k) % 5], tabsOf = ai => { const n = ai.length > 6 ? 3 : ai.length > 5 ? 4 : 5; return `<span class="sr">${esc(ai)}</span>` + `<i aria-hidden="true">${esc(ai)}</i>`.repeat(n); };
+function board5(b) { const L = linesOf(b)[0]; $('cboard').dataset.line = L; return badge(L); }
 function slipsOf(l) {
-  slot = 1; mode = 'pick'; trio = l;
+  slot = 1; mode = 'pick'; trio = l; l.forEach((x, k) => { x.paper = paperOf(run ? picks5.length : games, k); });
   const left = run ? stateOf(five, picks5).left : 0;
-  $('slips').innerHTML = trio.map((x, k) => `<button type="button" class="slip${run ? ' rent' : ''}" data-k="${k}"${run && x.cost > left ? ' disabled' : ''}><span class="won" aria-label="${run ? `월세 ${manwon(x.cost)}` : `보증금 ${comma(x.room[2])}만 원, 월세 ${x.room[3]}만 원`}">${run ? `<small>월세</small> ${x.cost}<small>만 원</small>` : `${comma(x.room[2])}/${x.room[3]}`}</span><span class="what">${run ? `보증금 ${comma(x.room[2])},` : size(x.room)} ${NET.kind[x.room[5]]}${run ? '' : floorOf(x.room)}</span><q>${mask(x.said, x.names)}</q><span class="by">${esc(x.ai)}</span>${run && x.cost > left ? `<span class="poor">예산이 ${manwon(x.cost - left)} 부족해요</span>` : ''}</button>`).join('');
+  $('slips').innerHTML = trio.map((x, k) => `<button type="button" class="slip f${k}${run ? ' rent' : ''}" data-paper="${x.paper}" data-k="${k}"${run && x.cost > left ? ' disabled' : ''}><span class="face"><span class="won" aria-label="${run ? `월세 ${manwon(x.cost)}` : `보증금 ${comma(x.room[2])}만 원, 월세 ${x.room[3]}만 원`}">${run ? `<small>월세</small> ${x.cost}<small>만 원</small>` : `${comma(x.room[2])}/${x.room[3]}`}</span><span class="what">${run ? `보증금 ${comma(x.room[2])},` : size(x.room)} ${NET.kind[x.room[5]]}${run ? '' : floorOf(x.room)}</span><q>${mask(x.said, x.names)}</q>${run && x.cost > left ? `<span class="poor">예산이 ${manwon(x.cost - left)} 부족해요</span>` : ''}</span><span class="by">${tabsOf(x.ai)}</span></button>`).join('');
   only('choose'); scrollTo({ top: 0, behavior: 'instant' });
 }
 $('slips').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.disabled || mode !== 'pick') return; mode = 'open'; mine = trio[+b.dataset.k]; if (run) { picks5.push(+b.dataset.k); save5(); } else games++;
   for (const x of $('slips').children) x.classList.add(x === b ? 'mine' : 'off');
   const names = hide(mine.said, mine.names).filter(x => x[1]); b.querySelectorAll('.hid').forEach((x, k) => { x.textContent = names[k][0]; x.classList.add('open'); });
-  b.querySelector('.by').textContent = `${mine.ai}가 추천한 `.replace('가 ', batchim(mine.ai) ? '이 ' : '가 ') + yk(mine.st);
+  b.querySelector('.by').innerHTML = `<b>${esc(josa(mine.ai, '이', '가'))} 추천한 ${yk(mine.st)}</b><i class="torn" aria-hidden="true">${esc(mine.ai)}</i>`;
   src = mine.i; room1 = mine.room; word = { ai: mine.ai, week: WEEK.week, text: mine.said }; route = makeRoute(src, dst); setTimeout(() => look(1), calmMotion ? 900 : 1300);
 };
 $('cback').onclick = () => home0();
 // AI가 그 동네를 두고 한 말. 이번 주 답이 먼저다
 const wordOf = (st, ai) => { for (const a of WEEK.ais) if (!ai || a.ai === ai) { const p = a.places.find(x => x.st === st && x.said && sameLine(x.said, linesOf(st))); if (p) return { ai: a.ai, week: WEEK.week, text: p.said }; } const q = WEEK.by[st] && WEEK.by[st].said.find(x => sameLine(x.text, linesOf(st))); return q ? { ai: q.ai, week: q.week, text: q.text } : null; };
 // 직접 고른 동네에서 타 보기
-function ownRide(ai) { trio = mine = null; room1 = roomFor(src); word = wordOf(nm(src), ai); look(slot); }
+function ownRide(ai) { trio = mine = made = null; room1 = roomFor(src); word = wordOf(nm(src), ai); look(slot); }
 // 보기만 하는 열차
 function look(sl) {
-  slot = sl; setWay('look'); $('talk').hidden = !word; if (word) { $('tq').textContent = word.text; $('tby').textContent = word.ai; }
-  $('tquota').hidden = !run; if (run) { before = picks5.length > 1 ? stateOf(five, picks5.slice(0, -1)).total : 0; crossed = false; } else store.set({ ...store.get(), to: nm(dst), week: WEEK.week });
+  slot = sl; setWay('look'); $('talk').hidden = !word; $('talk').dataset.paper = mine && mine.paper || 'white'; if (word) { $('tq').textContent = word.text; $('tby').innerHTML = `${esc(word.ai)}, <a href="${Q_URL + WEEK.question.slug}" target="_blank" rel="noopener">GenRank.com</a> ${day2(word.week)} 측정`; }
+  $('tquota').hidden = !run; if (run) { before = picks5.length > 1 ? stateOf(five, picks5.slice(0, -1)).total : 0; crossed = false; }
   root.classList.add('riding'); cv.style.transform = ''; scrollTo({ top: 0, behavior: 'instant' }); only(''); layout(); fresh(sl, true); peakAt = route.seg.indexOf(tally(route, sl).top); $('skip').hidden = false; mode = 'ride'; toast(`${CLOCK[sl]}, ${yk(nm(src))}`, true, 1);
 }
 let peakAt = -1;
-const packOf = (el, n, cap) => { const w = 290; el.children[0].style.width = n / w * 100 + '%'; el.children[1].style.width = Math.min(n, cap) / w * 100 + '%'; const more = n - cap, wide = more / w > .19; el.children[2].textContent = more > 0 ? `정원 ${cap}명` : `${n}명`; el.children[3].textContent = more > 0 ? `+${more}명` : ''; el.children[3].style.left = `calc(${(wide ? cap : n) / w * 100}% + 9px)`; el.children[3].className = wide ? '' : 'out'; };
+const packOf = (el, n, cap) => { el.innerHTML = dotsOf(n, cap); };
 // 타 본 뒤 AI가 한 말에서 낱말 하나를 고친다
 let parts = [], at = 0;
 const partOf = c => mins(c.ride) === mins(c.over) ? `${mins(c.ride)} 내내` : `${mins(c.ride)} 중 ${mins(c.over)}을`;
@@ -132,10 +137,10 @@ function toFix() {
   $('xtitle').textContent = c.over >= 1 ? `${partOf(c)} 정원 초과 칸으로 이동했어요` : c.over ? `정원을 ${mins(c.over)}만 넘겼어요` : `${mins(c.ride)} 동안 정원을 한 번도 넘지 않았어요`;
   packOf($('fix').querySelector('.pack'), n, cap);
   $('xask').innerHTML = (run && c.over ? `${picks5.length === 5 ? '5일' : '이번 도전'} 중 가장 붐빈 출근길이에요. ` : '') + `${esc(josa(word.ai, '은', '는'))} ${josa(a, '을', '를')} 이렇게 추천했어요. <b>직접 타 본 느낌대로 단어 하나를 바꿔 보세요!</b>`;
-  parts = cut(word.text); at = target(parts); paper(''); only('fix'); scrollTo({ top: 0, behavior: 'instant' }); if (matchMedia('(pointer:fine)').matches) $('pen').focus({ preventScroll: true });
+  $('xgen').innerHTML = genA(a); parts = cut(word.text); at = target(parts); paper(''); only('fix'); scrollTo({ top: 0, behavior: 'instant' }); if (matchMedia('(pointer:fine)').matches) $('pen').focus({ preventScroll: true });
 }
 function paper(v) {
-  $('paper').className = word.text.length > 44 ? 'long' : ''; $('paper').innerHTML = parts.map((x, i) => i === at ? `<span class="w on"><span class="penbox"><input id="pen" type="text" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(x.w)} 대신 넣을 말" placeholder="여기에 입력"><span class="low">${esc(x.head)}<s>${esc(x.w)}</s>${esc(x.tail)}</span></span></span>` : `<button type="button" class="w" data-i="${i}">${esc(x.head + x.w + x.tail)}</button>`).join(' ');
+  $('paper').className = word.text.length > 44 ? 'long' : ''; $('paper').dataset.paper = mine && mine.paper || 'white'; $('paper').innerHTML = parts.map((x, i) => i === at ? `<span class="w on"><span class="penbox"><input id="pen" type="text" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="${esc(x.w)} 대신 넣을 말" placeholder="여기에 입력"><span class="low">${esc(x.head)}<s>${esc(x.w)}</s>${esc(x.tail)}</span></span></span>` : `<button type="button" class="w" data-i="${i}">${esc(x.head + x.w + x.tail)}</button>`).join(' ');
   $('pen').value = v; $('pen').oninput = wrote; wrote();
   $('xhints').innerHTML = '<span>추천 단어</span>' + hints(parts[at].w, tally(route, slot)).map(h => `<button type="button">${esc(h)}</button>`).join('');
 }
@@ -150,77 +155,119 @@ $('xskip').onclick = () => { made = null; finish(); };
 function cardOf() {
   const a = nm(src), b = nm(dst), c = tally(route, slot);
   $('mycard').hidden = !made; $('ctold').textContent = '';
-  if (made) { const cap = seatsOf(c.top[0]), d = { ...made, parts, at, ai: word.ai, a, b, when: day2(word.week), n: people(c.peak, cap), cap, time: !c.over ? `${mins(c.ride)} 동안 정원 이하` : mins(c.ride) === mins(c.over) ? `${mins(c.ride)} 내내 정원 초과` : `${mins(c.ride)} 중 ${mins(c.over)} 동안 정원 초과`, line: c.top[0], at8: CLOCK[slot] }; drawCard($('card'), d); $('card').setAttribute('aria-label', made.ok ? `${word.ai}의 말에 맞다고 동그라미를 친 카드` : `${word.ai}의 말에서 ${josa(parts[at].w, '을', '를')} 지우고 ${ro(made.to)} 바꾼 카드`); }
+  if (made) { const cap = seatsOf(c.top[0]), d = { ...made, paper: mine && mine.paper || 'white', parts, at, ai: word.ai, a, b, when: day2(word.week), n: people(c.peak, cap), cap, time: !c.over ? `${mins(c.ride)} 동안 정원 이하` : mins(c.ride) === mins(c.over) ? `${mins(c.ride)} 내내 정원 초과` : `${mins(c.ride)} 중 ${mins(c.over)} 동안 정원 초과`, line: c.top[0], at8: CLOCK[slot] }; drawCard($('card'), d); $('card').setAttribute('aria-label', made.ok ? `${word.ai}의 말에 맞다고 동그라미를 친 카드` : `${word.ai}의 말에서 ${josa(parts[at].w, '을', '를')} 지우고 ${ro(made.to)} 바꾼 카드`); }
 }
 function endLook() {
   const a = nm(src), b = nm(dst); cardOf();
   $('more3').classList.remove('quiet'); $('trio').hidden = $('more3').hidden = !mine; $('next3').textContent = '다음 문제'; $('more3').hidden = false;
-  if (!mine) { $('etitle').textContent = `${a}에서 ${b}까지`; $('next3').textContent = '블라인드 문제 풀기'; return; }
+  if (!mine) { $('etitle').textContent = `${a}에서 ${b}까지`; $('next3').textContent = '한 문제만 풀기'; $('more3').classList.add('quiet'); return; }
   const l = [...trio].sort((x, y) => x.over - y.over), low = l[0].over, hit = mine.over - low < 1, flat = l[2].over - low < 1; if (!mine.told) { mine.told = true; if (hit) wins++; }
   $('etitle').textContent = flat ? '세 방의 혼잡 시간이 비슷해요' : hit ? '정답! 가장 덜 붐비는 방이에요' : l[2] === mine || l[2].over - mine.over < 1 ? '아쉬워요! 가장 붐비는 방이에요' : '아쉬워요! 두 번째로 덜 붐비는 방이에요';
   const stand = x => x.over ? `혼잡 시간은 ${mins(x.over)}이에요.` : '정원을 한 번도 넘지 않아요.';
   $('eline').textContent = (hit ? `${a}에서 ${b}까지 ${stand(mine)}` : `정답은 ${josa(l[0].st, '이었어요', '였어요')}. ${stand(l[0])} ${josa(a, '은', '는')} ${mins(mine.over)}이에요.`) + (games > 1 ? ` 지금까지 ${games}문제 중 ${wins}문제를 맞혔어요.` : '');
-  const mx = Math.max(l[2].over, 1); $('trank').innerHTML = l.map(x => `<dt${x === mine ? ' class="me"' : ''}>${x.st}<small>${esc(x.ai)}${x === mine ? ', 내 선택' : ''}</small></dt><div class="b"><i style="width:${x.over / mx * 100}%"></i></div><dd>${mins(x.over)}, 월 ${x.room[3]}만</dd>`).join('');
+  $('trank').innerHTML = roomsMap(l, b, mine); $('tgen').innerHTML = genList(l.map(x => x.st));
 }
-/* 닷새 출근 */
-let run = false, picks5 = [], first5 = null, before = 0, crossed = false, worstDay = '', base5 = null;
-const five = failed ? null : WEEK.five, manwon = n => comma(n) + '만 원', SPAN = n => n + '일';
-const sig5 = five && [five.won, five.limit, ...five.days.flatMap(d => [d.to, ...d.trio.map(x => x.st + x.cost)])].join();
-{ const v = (store.get() || {}).five; if (five && v && v.sig === sig5 && Array.isArray(v.picks) && v.picks.length < 6 && v.picks.every(k => k === 0 || k === 1 || k === 2)) { picks5 = v.picks; first5 = v.first || null; } }
-const save5 = () => { const t = stateOf(five, picks5); if (t.done && !first5) first5 = { total: t.total, last: t.last, why: t.why, p: picks5.join('') }; store.set({ ...store.get(), week: WEEK.week, five: { sig: sig5, picks: picks5, first: first5 } }); };
-const quota = (id, v) => { const e = $(id), over = v > five.limit; e.classList.toggle('over', over); e.children[0].style.width = Math.min(100, v / five.limit * 100) + '%'; e.children[1].textContent = `혼잡 시간 ${mins(v)}`; e.children[2].textContent = `제한 ${five.limit}분`; };
-// 남은 월세 예산은 줄고 끼인 시간은 찬다
-const gauges = (id, t) => { const [m, c] = $(id).children, over = t.total > five.limit; m.children[1].textContent = manwon(t.left); m.querySelector('u').style.width = t.left / five.won * 100 + '%'; c.className = over ? 'over' : ''; c.children[1].textContent = `${tenth(t.total)} / ${five.limit}분`; c.querySelector('u').style.width = Math.min(100, t.total / five.limit * 100) + '%'; };
-const tiles = (id, t, now) => [...$(id).children].forEach((li, i) => { li.dataset.m = t.marks[i] || (i === now ? 'now' : ''); li.children[1].innerHTML = `<i>${five.days[i].to.replace('디지털단지', '디지털<wbr>단지')}</i>`; li.children[2].textContent = i < t.marks.length ? mins(five.days[i].trio[picks5[i]].over) : '\u00a0'; });
-function go5() { if (stateOf(five, picks5).done) picks5 = []; base5 = { src, dst }; run = true; openDay(); }
+/* 5일 출근. 문제는 회사마다 다르고, 고른 회사와 회사마다의 진행 상황은 내 휴대폰에만 남는다 */
+let run = false, picks5 = [], first5 = null, deal5 = -1, before = 0, crossed = false, worstDay = '', base5 = -1, five = null, sig5 = '';
+const fives = new Map(), manwon = n => comma(n) + '만 원', SPAN = n => n + '일';
+const fiveOf = b => { if (!fives.has(b)) fives.set(b, failed ? null : weekOf(WEEK.ais, b, (st, to) => tripOf(st, to, 1).over, linesOf, st => NET.st[ID(st)][2] || [], WEEK.week)); return fives.get(b); };
+const runs5 = () => { const v = (store.get() || {}).runs; return v && v.week === WEEK.week && v.of && typeof v.of === 'object' ? v.of : {}; }, logKey = () => `${WEEK.week} ${nm(dst)}`;
+// 회사를 바꾸면 그 회사의 문제와 하던 자리를 꺼낸다
+function setOffice(i) {
+  dst = i; five = fiveOf(nm(i)); picks5 = []; first5 = null; deal5 = -1; if (!five) return;
+  sig5 = [five.won, five.limit, ...five.days.flatMap(d => d.trio.map(x => x.st + x.cost))].join(); const v = runs5()[nm(i)];
+  if (v && v.sig === sig5 && Array.isArray(v.picks) && v.picks.length < 6 && v.picks.every(k => k === 0 || k === 1 || k === 2)) { picks5 = v.picks; first5 = v.first || null; if (picks5[v.deal] !== undefined) deal5 = v.deal; }
+}
+// 주와 회사마다 첫 도전과 최고 기록
+const okRun = r => r && Number.isFinite(r.total) && Number.isInteger(r.last), kept = (store.get() || {}).log; let log = Object.fromEntries(Object.entries(kept && typeof kept === 'object' ? kept : {}).filter(([w, r]) => /^\d{4}-\d\d-\d\d \S+$/.test(w) && r && okRun(r.first) && okRun(r.best)));
+const soon = () => { const d = nextOn(WEEK.week); return Date.parse(d + 'T09:00:00+09:00') > Date.now() ? d : ''; }, nextLine = () => soon() ? `다음 문제는 ${day2(soon())} 월요일에 나와요!` : '다음 문제를 준비하고 있어요!';
+const keep5 = () => store.set({ to: nm(dst), log, week: WEEK.week, runs: { week: WEEK.week, of: { ...runs5(), [nm(dst)]: { sig: sig5, picks: picks5, first: first5, deal: deal5 } } } });
+const save5 = () => { const t = stateOf(five, picks5); deal5 = -1; if (t.done && !first5) first5 = { total: t.total, last: t.last, why: t.why, p: picks5.join('') }; if (t.done) log = record(log, logKey(), t); keep5(); };
+const quota = (id, v) => { const e = $(id), over = v > five.limit; e.classList.toggle('over', over); e.style.setProperty('--n', five.limit); e.children[0].style.clipPath = `inset(0 ${Math.max(0, 100 - v / five.limit * 100)}% 0 0)`; e.children[1].textContent = `혼잡 시간 ${mins(v)}`; e.children[2].textContent = `제한 ${five.limit}분`; };
+// 남은 월세와 혼잡 시간. 앞 값을 주면 거기서부터 줄어드는 것을 보여 준다
+const roll = (el, a, b, say) => { const t0 = performance.now(), id = el.dataset.roll = String(t0) + b; if (calmMotion || a === b) { el.textContent = say(b); return; } (function go(t) { if (el.dataset.roll !== id) return; const k = clamp((t - t0) / 700, 0, 1); el.textContent = say(k < 1 ? a + (b - a) * (1 - (1 - k) ** 3) : b); if (k < 1) requestAnimationFrame(go); })(t0); };
+const gauges = (id, t, was) => { const [m, c] = $(id).children, over = t.total > five.limit, gap = x => Math.abs(five.limit - x.total); roll(m.children[1], (was || t).left, t.left, v => manwon(Math.round(v))); roll(c.children[1], over || !was ? gap(t) : gap(was), gap(t), mins); c.className = over ? 'over' : ''; c.children[2].textContent = over ? '초과' : '남음'; };
+// 요일마다 고른 동네와 혼잡 시간
+const tiles = (id, t, now) => [...$(id).children].forEach((li, i) => { const x = i < t.marks.length && five.days[i].trio[picks5[i]]; li.dataset.m = x ? 'past' : i === now ? 'now' : ''; li.dataset.line = linesOf(x ? x.st : five.to)[0]; li.children[1].innerHTML = x ? `<i>${x.st.replace('디지털단지', '디지털<wbr>단지')}</i>` : '&nbsp;'; li.children[2].textContent = x ? mins(x.over) : '\u00a0'; });
+function go5() { if (stateOf(five, picks5).done) picks5 = []; base5 = src; run = true; save5(); openDay(); }
 function openDay() {
-  const n = picks5.length, d = five.days[n]; dst = ID(d.to); made = null;
-  const t = stateOf(five, picks5); $('ctitle').textContent = `${DAYS[n]}요일, ${ro(d.to)} 출근!`; $('cgauge').hidden = false; gauges('cgauge', t); $('cback').textContent = '나가기';
-  $('csub').textContent = n === 4 ? '마지막 날이에요! 남은 예산을 모두 써도 돼요.' : n ? `${SPAN(5 - n)} 남았어요. 한 방에 평균 ${manwon(Math.floor(t.left / (5 - n)))}까지 쓸 수 있어요.` : `월세와 AI 추천을 보고 고르세요! 한 방에 평균 ${manwon(Math.floor(t.left / 5))}까지 쓸 수 있어요.`;
+  const n = picks5.length, d = five.days[n], b = five.to; made = null;
+  const t = stateOf(five, picks5); $('ctitle').innerHTML = `${board5(b)}<span>${DAYS[n]}요일, ${ro(b)} 출근!</span>`; $('cgauge').hidden = false; gauges('cgauge', t); $('cback').textContent = '나가기';
+  $('csub').textContent = n === 4 ? '마지막 날이에요! 남은 예산을 모두 써도 돼요.' : n ? `${SPAN(5 - n)} 남았어요. 한 방에 평균 ${manwon(Math.floor(t.left / (5 - n))).replace(' ', '\u00a0')}까지 쓸 수 있어요.` : `월세와 AI 추천을 보고 고르세요! 한 방에 평균 ${manwon(Math.floor(t.left / 5)).replace(' ', '\u00a0')}까지 쓸 수 있어요.`;
   $('cnote').textContent = '혼잡 시간은 정원을 넘긴 칸에 타고 있는 시간이에요. 보증금(만 원)은 예산에 포함되지 않아요. 실제 계약된 방이라 지금은 구할 수 없어요.';
   slipsOf(d.trio.map(x => ({ ...x, i: ID(x.st) })));
 }
-// 막대 색은 요일 칸, 친구에게 보내는 네모와 같다
-const rankOf = (l, me) => { const lo = Math.min(...l.map(x => x.over)), hi = Math.max(...l.map(x => x.over)), mx = Math.max(hi, 1); return [...l].sort((x, y) => x.over - y.over).map(x => `<dt${x === me ? ' class="me"' : ''}><span>${x.st}</span> 월 ${x.cost}만<small>${esc(x.ai)}${x === me ? ', 내 선택' : ''}</small></dt><div class="b"><i data-m="${x.over - lo < 1 ? 'low' : hi - x.over < 1 ? 'high' : 'mid'}" style="width:${x.over / mx * 100}%"></i></div><dd>${mins(x.over)}</dd>`).join(''); };
+// 세 방에서 회사까지. 덜 붐비는 방이 위에 온다
+const segOf = (st, to) => { tripOf(st, to, slot); return rides.get(st + '>' + to).seg; };
+const roomsMap = (l, to, me) => mapOf([...l].sort((x, y) => x.over - y.over).map(x => ({ st: x.st, seg: segOf(x.st, to), over: x.over, me: x === me, text: `월 ${x.cost || x.room[3]}만`, note: esc(x.ai) + (x === me ? ', 내 선택' : '') })), to, slot);
+// 고른 방을 추천한 그 답변에 더 덜 붐비는 동네가 있었는지
+function altLine(x, low) {
+  const a = altOf(WEEK.ais, x.ai, x.st, five.to, st => tripOf(st, five.to, 1).over); if (!a || (!a.st && a.n < 2)) return '';
+  return a.st ? `같은 ${esc(x.ai)} 답변에 나온 ${genA(a.st, a.st)}${batchim(a.st) ? '은' : '는'} ${mins(a.over)}이에요.` : `${esc(josa(x.ai, '이', '가'))} 추천한 동네 ${a.n}곳 중에서${low ? '도' : '는'} 가장 덜 붐벼요.`;
+}
 // 하루가 끝난 뒤
 function toDay() {
   root.classList.remove('riding'); toastT = 0; $('toast').className = ''; mode = 'day';
   const n = picks5.length - 1, t = stateOf(five, picks5), v = mine.over, m = t.marks[n], flat = Math.max(...trio.map(x => x.over)) - Math.min(...trio.map(x => x.over)) < 1;
-  $('dfrom').textContent = `${DAYS[n]}요일, ${mine.st}에서 ${five.days[n].to}까지`;
+  $('dfrom').textContent = `${DAYS[n]}요일, ${mine.st}에서 ${five.to}까지`;
   $('dtitle').textContent = t.why === 'time' ? `혼잡 시간 ${five.limit}분 초과!` : v ? `혼잡 시간 ${mins(v)}` : '쾌적한 출근! 혼잡 시간 0분';
   $('dline').textContent = flat ? '세 방의 혼잡 시간이 비슷해요.' : { low: '최고의 선택! 셋 중 가장 덜 붐비는 방이에요.', mid: '나쁘지 않아요. 셋 중 두 번째로 덜 붐비는 방이에요.', high: '아쉬워요! 셋 중 가장 붐비는 방이에요.' }[m];
-  $('drank').innerHTML = rankOf(trio, mine); $('dsum').hidden = !t.done; $('dsum').textContent = t.why === 'time' ? `${DAYS[n]}요일에서 도전이 끝났어요` : t.why ? `예산 부족! ${DAYS[n + 1]}요일 방을 구할 수 없어요` : '5일 출근 성공!';
-  gauges('dgauge', t); tiles('dtiles', t, t.done ? -1 : n + 1); $('dnext').textContent = t.done ? '결과 보기' : `${DAYS[n + 1]}요일 방 고르기`; only('day'); scrollTo({ top: 0, behavior: 'instant' });
+  $('dalt').innerHTML = altLine(mine, m === 'low'); $('drank').innerHTML = roomsMap(trio, five.to, mine); $('dgen').innerHTML = genList([...trio].sort((x, y) => x.over - y.over).map(x => x.st)); $('dsum').hidden = !t.done; $('dsum').textContent = t.why === 'time' ? `${DAYS[n]}요일에서 도전이 끝났어요` : t.why ? `예산 부족! ${DAYS[n + 1]}요일 방을 구할 수 없어요` : '5일 출근 성공!';
+  gauges('dgauge', t, stateOf(five, picks5.slice(0, -1))); tiles('dtiles', t, t.done ? -1 : n + 1); [...$('dtiles').children].forEach((li, i) => li.classList.toggle('new', i === n)); $('dnext').textContent = t.done ? '결과 보기' : `${DAYS[n + 1]}요일 방 고르기`; $('dnext').dataset.to = t.done ? '' : five.to; only('day'); scrollTo({ top: 0, behavior: 'instant' }); busy(true); lift0();
 }
 // 끝나면 가장 많이 끼인 날의 말을 고친다
 $('dnext').onclick = () => {
   if (!stateOf(five, picks5).done) return openDay();
-  const l = picks5.map((k, i) => ({ ...five.days[i].trio[k], day: i })), w = l.reduce((x, y) => y.over >= x.over ? y : x); worstDay = DAYS[w.day]; src = ID(w.st); dst = ID(five.days[w.day].to); route = makeRoute(src, dst); slot = 1; mine = w; room1 = w.room; word = { ai: w.ai, week: WEEK.week, text: w.said }; toFix();
+  const l = picks5.map((k, i) => ({ ...five.days[i].trio[k], day: i })), w = l.reduce((x, y) => y.over >= x.over ? y : x); worstDay = DAYS[w.day]; src = ID(w.st); route = makeRoute(src, dst); slot = 1; mine = { ...w, paper: paperOf(w.day, picks5[w.day]) }; room1 = w.room; word = { ai: w.ai, week: WEEK.week, text: w.said }; toFix();
 };
 const ended = t => t.why === 'time' ? `${DAYS[t.last]}요일 실패! 혼잡 시간 초과` : t.why ? `${DAYS[t.last + 1]}요일 실패! 월세 예산 부족` : '5일 출근 성공!';
 const spent = t => `월세 합계 ${manwon(five.won - t.left)}, 혼잡 시간 ${mins(t.total)}`;
 const again = () => first5 && first5.p !== picks5.join('');
-const resultText = () => { const t = stateOf(five, picks5); return `자취방 계약 전에 출근부터, ${day2(WEEK.week)} 문제${again() ? ' (재도전)' : ''}\n${squares(t.marks)}\n${ended(t)}\n${spent(t)}`; };
+const resultText = () => { const t = stateOf(five, picks5); const x = deal5 < 0 ? null : five.days[deal5].trio[picks5[deal5]]; return `자취방 계약 전에 출근부터, ${ro(five.to)} 출근 (${day2(WEEK.week)} 문제${again() ? ', 재도전' : ''})\n${squares(t.marks)}\n${ended(t)}\n${spent(t)}${x ? `\n계약한 방은 월세 ${manwon(x.cost)}, 혼잡 시간 ${mins(x.over)}` : ''}`; };
+// 같은 회사로 출근하는 사람은 이 주소에서 같은 문제를 푼다
+const weekLink = () => WEEK.offices.includes(five.to) ? `${BASE}to/${WEEK.slug[five.to]}/` : `${BASE}?to=${encodeURIComponent(five.to)}`;
 function endWeek() {
   const t = stateOf(five, picks5), ways = waysOf(five), rank = ways.filter(n => n < t.total).length + 1;
   $('etitle').textContent = ended(t);
   $('eline').textContent = `${spent(t)}이에요. ` + (t.why ? `성공 루트는 ${ways.length}가지! 다시 도전해 보세요.` : `성공 루트 ${ways.length}가지 중 혼잡 시간이 ${rank === 1 ? '가장' : `${rank}번째로`} 짧아요.`) + (again() ? ` 이번 주 첫 도전은 ${first5.why ? '실패였어요.' : `${mins(first5.total)}이었어요.`}` : '');
-  tiles('etiles', t, -1); gauges('egauge', t); cardOf(); $('trio').hidden = true; $('more3').hidden = false; $('next3').textContent = '다시 도전하기'; $('more3').classList.add('quiet'); $('wsend').hidden = !!made; $('wtold').textContent = '';
-  $('wlist').innerHTML = picks5.map((k, i) => { const d = five.days[i], x = d.trio[k], low = [...d.trio].sort((p, q) => p.over - q.over)[0]; return `<dt>${DAYS[i]}</dt><dd><b>${x.st}에서 ${d.to}까지 ${mins(x.over)}</b>월세 ${manwon(x.cost)}, ${esc(x.ai)} 추천${t.marks[i] === 'low' ? '. 최고의 선택이었어요!' : `. 가장 덜 붐비는 방은 ${low.st}\u00a0${mins(low.over)},\u00a0월세 ${manwon(low.cost)}`}</dd>`; }).join('');
-  $('wsrc').innerHTML = `AI의 말은 <a href="${Q_URL + WEEK.question.slug}">GenRank.com</a>이 ${day2(WEEK.week)}에 측정한 답변이에요. 이번 주에는 모두 같은 문제를 풀고, 새 답변이 나오면 문제도 바뀌어요. 공유할 때 나오는 네모는 초록이 가장 덜 붐비는 방, 노랑이 두 번째, 검정이 가장 붐비는 방이에요.`;
+  $('stamp').hidden = !!t.why; cardOf(); $('trio').hidden = true; $('more3').hidden = false; $('next3').textContent = '다시 도전하기'; $('more3').classList.add('quiet'); $('wsend').hidden = !!made; $('wtold').textContent = '';
+  $('wask').textContent = t.why ? '타 본 방 중에서 계약한다면?' : '어느 방을 계약할까요?';
+  $('wlist').innerHTML = picks5.map((k, i) => { const d = five.days[i], x = d.trio[k], low = [...d.trio].sort((p, q) => p.over - q.over)[0]; return `<dt data-line="${linesOf(x.st)[0]}"><b>${DAYS[i]}</b></dt><dd><b>${x.st}<em>${mins(x.over)}</em></b><span>월세 ${manwon(x.cost)}, ${genA(x.st, esc(x.ai) + ' 추천')}</span>${t.marks[i] === 'low' ? '' : `<span>이날 가장 덜 붐비는 방은 ${low.st}\u00a0${mins(low.over)},\u00a0월세 ${manwon(low.cost)}</span>`}<button type="button" data-i="${i}" aria-label="${x.st} 방 계약하기">계약하기</button></dd>`; }).join(''); sign5();
+  $('wlog').innerHTML = Object.entries(log).reverse().map(([w, r]) => `<dt>${day2(w.slice(0, 10))}, ${w.slice(11)}</dt><dd><b>${brief(r.best)}</b>첫 도전 ${brief(r.first)}</dd>`).join('');
+  $('wnext').textContent = nextLine() + ' 매주 새 문제로 기록을 이어 가세요.'; $('wcal').hidden = !soon(); $('wcal').textContent = soon() ? `${day2(soon())} 새 문제 알림을 캘린더에 추가` : ''; $('wcaltold').textContent = '';
+  office(); $('wsrc').innerHTML = `AI의 말은 <a href="${Q_URL + WEEK.question.slug}">GenRank.com</a>이 ${day2(WEEK.week)}에 측정한 답변이에요. AI 이름을 누르면 GenRank.com의 그 동네 페이지가 열려요. 회사가 같으면 모두 같은 문제를 풀어요. 공유할 때 나오는 네모는 초록이 가장 덜 붐비는 방, 노랑이 두 번째, 검정이 가장 붐비는 방이에요.`;
   only('end'); scrollTo({ top: 0, behavior: 'instant' });
 }
+// 계약한 방: 1년 월세와 혼잡 시간, 방 보러 갈 때 탈 열차
+function sign5() {
+  for (const b of $('wlist').querySelectorAll('button')) { const on = +b.dataset.i === deal5; b.setAttribute('aria-pressed', on); b.textContent = on ? '계약' : '계약하기'; }
+  $('wdeal').hidden = deal5 < 0; if (deal5 < 0) return;
+  const l = picks5.map((k, i) => five.days[i].trio[k]), x = l[deal5], y = yearOf(l, deal5), v = y.vs, d = workday(), hour = n => `혼잡 시간은 ${n ? `${Math.abs(n)}시간 ${n > 0 ? '늘어요' : '줄어요'}` : '같아요'}`;
+  $('wdeal').querySelector('dl').innerHTML = `<dt>1년 월세</dt><dd>${manwon(y.won)}</dd><dt>1년 혼잡 시간</dt><dd>${y.hours}시간</dd>`;
+  $('wvs').textContent = !v ? l.length > 1 ? '최고의 선택! 타 본 방 중 가장 덜 붐비고 월세도 가장 싸요.' : '' : v.by === 'cheap' ? `가장 싼 ${v.st} 방보다 1년에 월세를 ${manwon(v.won)} 더 내고, ${hour(v.hours)}.` : v.won < 0 ? `가장 덜 붐빈 ${v.st} 방보다 1년에 월세를 ${manwon(-v.won)} 아끼고, ${hour(v.hours)}.` : `${v.st} 방이 ${v.won ? '더 싸고' : '월세는 같은데'} 덜 붐벼요. 한 번 더 비교해 보세요!`;
+  $('wics').textContent = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 8:00, ${yk(x.st)} 출근 체험을 캘린더에 추가`; $('wtold2').textContent = '';
+  const own = WEEK.page.includes(x.st) && WEEK.offices.includes(five.to); $('wpage').hidden = !own; $('wpage').href = own ? `${BASE}from/${WEEK.slug[x.st]}/${WEEK.slug[five.to]}/` : BASE; $('wpage').textContent = `${x.st}에서 ${five.to}까지 구간별 인원 보기`;
+}
+$('wlist').onclick = e => { const b = e.target.closest('button'); if (!b) return; deal5 = +b.dataset.i; keep5(); sign5(); $('wdeal').scrollIntoView({ block: 'nearest', behavior: calmMotion ? 'auto' : 'smooth' }); };
+$('wics').onclick = () => { rideIcs(five.days[deal5].trio[picks5[deal5]].st, five.to, 1); $('wtold2').textContent = ICS_SAID; };
 $('wsend').onclick = async () => {
-  const url = new URL(BASE, location.href).href, text = resultText();
+  const url = new URL(weekLink(), location.href).href, text = resultText();
   if (navigator.share) { try { await navigator.share({ text: text + '\n' + url }); } catch { /* 보내기를 그만둠 */ } return; }
   try { await navigator.clipboard.writeText(text + '\n' + url); $('wtold').textContent = '결과와 링크를 복사했어요! 친구에게 붙여 넣어 보내세요.'; } catch { $('wtold').textContent = '이 링크를 보내세요: ' + url; }
 };
-$('mywork').onclick = () => { home0(); setKind('blind'); plan(); }; $('whome').onclick = () => home0();
+/* 이번 주 추천 동네 가운데 내 회사까지 가장 덜 붐비는 셋. 누르면 그 열차를 탄다 */
+const rowsTo = (b, sl, more = []) => { const free = byAI(WEEK.ais, b, sl, tripOf).filter(r => r.best).map(r => ID(r.best.st)); return [...new Set([...more, ...TOP.keys(), ...free])].filter(i => nm(i) !== b).map(i => ({ i, ...tripOf(nm(i), b, sl) })).sort((x, y) => x.over - y.over || x.peak - y.peak || x.ride - y.ride); };
+function office() {
+  const b = five.to, l3 = rowsTo(b, 1).slice(0, 3); $('otitle').textContent = `${b}까지 가장 덜 붐비는 추천 동네`;
+  $('offres').innerHTML = mapOf(l3.map(x => ({ st: nm(x.i), seg: rides.get(nm(x.i) + '>' + b).seg, over: x.over, text: `월 ${NET.st[x.i][3][1]}만`, note: `열차 ${Math.round(x.ride)}분<u>타 보기</u>`, attrs: `data-i="${x.i}"` })), b) + `<p class="small">동네를 누르면 아침 8시 열차를 타 볼 수 있어요. 숫자는 혼잡 시간이에요. 월세는 16~24㎡ 방의 중간값이에요.</p><p class="small gen">${genList(l3.map(x => nm(x.i)))}</p>`;
+}
+$('offres').onclick = e => { const b = e.target.closest('button'); if (!b) return; run = false; made = null; src = +b.dataset.i; slot = 1; route = makeRoute(src, dst); ownRide(); };
+$('mywork').onclick = () => { home0(); openFind('work'); }; $('whome').onclick = () => home0(); $('one3').onclick = () => { home0(); setKind('blind'); plan(); };
 // 달리는 동안 이번 길에서 지금까지 끼인 시간
 const soFar = () => s.legs.reduce((n, l, i) => n + (l.load > 100 && (i < s.i || s.done) ? l.min : l.load > 100 && i === s.i && s.phase === 'ride' ? l.min * clamp(s.t / phaseLen(s), 0, 1) : 0), 0);
 const cardFile = () => new Promise(ok => $('card').toBlob(b => ok(new File([b], `고친말_${nm(src)}_${nm(dst)}.png`, { type: 'image/png' })), 'image/png'));
 $('cshare').onclick = async () => {
-  const f = await cardFile(), url = new URL(run ? BASE : linkOf(), location.href).href, text = run ? resultText() : made.ok ? `${word.ai}의 말이 맞는지 ${nm(src)}에서 ${nm(dst)}까지 게임으로 확인해 봤어요!` : `${josa(word.ai, '이', '가')} ${nm(src)}을 추천하며 한 말, 게임을 해 보고 바꿔 봤어요!`.replace(nm(src) + '을', josa(nm(src), '을', '를'));
+  const f = await cardFile(), url = new URL(run ? weekLink() : linkOf(), location.href).href, text = run ? resultText() : made.ok ? `${word.ai}의 말이 맞는지 ${nm(src)}에서 ${nm(dst)}까지 게임으로 확인해 봤어요!` : `${josa(word.ai, '이', '가')} ${nm(src)}을 추천하며 한 말, 게임을 해 보고 바꿔 봤어요!`.replace(nm(src) + '을', josa(nm(src), '을', '를'));
   if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], text: text + '\n' + url }); } catch { /* 보내기를 그만둠 */ } return; }
   saveFile(f); try { await navigator.clipboard.writeText(text + '\n' + url); $('ctold').textContent = '이미지를 저장하고 링크를 복사했어요! 친구에게 함께 보내세요.'; } catch { $('ctold').textContent = '이미지를 저장했어요. 링크: ' + url; }
 };
@@ -235,12 +282,12 @@ function start(sl) {
 function finish() {
   mode = 'end'; root.classList.remove('riding'); toastT = 0; $('toast').className = '';
   const a = nm(src), b = nm(dst), c = tally(route, slot), cap = c.top[0] === '9' ? 154 : RULE.seats, n = people(c.peak, cap), out = s.done === 'missed' && passed(route, s.i);
-  const watched = way === 'look'; $('wkend').hidden = $('wkmore').hidden = !run; $('oneway').hidden = run; if (run) return endWeek();
+  const watched = way === 'look'; $('stamp').hidden = true; $('wkend').hidden = $('wkmore').hidden = $('office').hidden = !run; $('oneway').hidden = run; if (run) return endWeek();
   $('myrooms').hidden = $('onebox').hidden = watched; $('mycard').hidden = $('trio').hidden = $('more3').hidden = !watched; $('pack').hidden = watched && !!word; $('send').hidden = watched && !!made;
   $('etitle').textContent = out ? (out.next ? `${out.last ? '하차' : '환승'} 실패! ${yk(out.next)}까지 갔어요` : `${yk(out.at)}에서 가장 늦게 내렸어요`) : s.done ? `${yk(b)} 도착!` : `${a}에서 ${b}까지`;
   $('eline').textContent = `${CLOCK[slot]}에 ${yk(a)}에서 타면 열차로 ${mins(c.ride)}, ` + (c.over ? mins(c.ride) === mins(c.over) ? '이동하는 내내 정원 초과예요.' : `그중 혼잡 시간은 ${mins(c.over)}이에요.` : '정원을 한 번도 넘지 않아요.');
   packOf($('pack'), n, cap); if (watched) endLook();
-  $('epack').textContent = `가장 붐비는 구간은 ${lineName(c.top[7])} ${c.top[1]}에서 ${c.top[2]} 사이예요. ` + (n > cap ? watched && word ? `정원 ${cap}명인 칸에 ${n}명이 타요.` : `초록 막대가 정원 ${cap}명이고, 검은 부분이 초과 인원 ${n - cap}명이에요.` : n === cap ? '정원만큼 탔어요.' : `정원 ${cap}명보다 ${cap - n}명 적어요.`);
+  $('epack').textContent = `가장 붐비는 구간은 ${lineName(c.top[7])} ${c.top[1]}에서 ${c.top[2]} 사이예요. ` + (n > cap ? watched && word ? `정원 ${cap}명인 칸에 ${n}명이 타요.` : `점 하나가 한 명이에요. 검은 점이 정원을 넘긴 ${n - cap}명이에요.` : n === cap ? '정원만큼 탔어요.' : `정원 ${cap}명보다 ${cap - n}명 적어요.`);
   const area = NET.st[src][1], line = r => `<b>월 ${comma(r[3])}만 원</b> 보증금 ${comma(r[2])}만<span>${[r[0] + ' ' + NET.kind[r[5]] + floorOf(r), size(r).replace('(', '\u2060('), r[7] ? r[7] + '년\u00a0지음' : '', day(r[1])].filter(Boolean).join(', ')}</span>`;
   const lost = s.done === 'missed' ? s.liked[s.liked.length - 1] : undefined, picks = s.done ? s.liked.filter(k => k !== lost) : [0, 1, 2, 3, 4, 5], seen = seenOf(s);
   $('rtitle').textContent = picks.length ? '어느 방을 계약할까요?' : s.liked.length ? '찜한 방을 놓쳤어요' : seen ? `찜하지 않은 방 ${seen}곳` : '방을 하나도 못 봤어요';
@@ -252,10 +299,10 @@ function finish() {
   $('times').innerHTML = CLOCK.map((t, i) => { const o = tally(route, i).over; return `<button type="button" data-t="${i}" aria-pressed="${i === slot}">${t}<small>${o ? '혼잡 ' + mins(o) : '혼잡 없음'}</small></button>`; }).join('');
   saidOf(a); aiPart(b); next(a, b);
   // 네 주 동안 자주 나온 동네에, 이번 주 답마다 가장 덜 끼는 동네를 더한다
-  const free = byAI(WEEK.ais, b, slot, tripOf).filter(r => r.best).map(r => ID(r.best.st)), many = i => (WEEK.by[nm(i)] || { n: 0 }).n;
-  const rows = [...new Set([src, ...TOP.keys(), ...free])].filter(i => i !== dst).map(i => ({ i, ...(i === src ? tally(route, slot) : tripOf(nm(i), b, slot)) })).sort((x, y) => x.over - y.over || x.peak - y.peak || x.ride - y.ride), mx = Math.max(...rows.map(x => x.over), 1);
+  const many = i => (WEEK.by[nm(i)] || { n: 0 }).n;
+  const rows = rowsTo(b, slot, [src]);
   rowsNow = rows; $('knote').hidden = failed; $('ktitle').textContent = failed ? '' : `AI 추천 동네에서 ${b}까지`;
-  $('rank').innerHTML = failed ? '' : rows.map(x => `<dt${x.i === src ? ' class="me"' : ''}>${nm(x.i)}<small>${many(x.i) ? `답변 ${many(x.i)}개` : '내 선택'}</small></dt><div class="b"><i style="width:${x.over / mx * 100}%"></i></div><dd>${mins(x.over)}, 월 ${NET.st[x.i][3][1]}만</dd>`).join('');
+  $('rank').innerHTML = failed ? '' : mapOf(rows.map(x => ({ st: nm(x.i), seg: segOf(nm(x.i), b), over: x.over, me: x.i === src, text: `월 ${NET.st[x.i][3][1]}만`, note: many(x.i) ? genA(nm(x.i), `답변 ${many(x.i)}개`) : '내 선택' })), b, slot);
   only('end'); scrollTo({ top: 0, behavior: 'instant' });
 }
 // AI가 이 동네를 권하며 한 말
@@ -278,14 +325,21 @@ const linkOf = () => { const a = nm(src), b = nm(dst), own = WEEK.page.includes(
 function workday() { const d = new Date(Date.now() + 9 * 36e5); do d.setUTCDate(d.getUTCDate() + 1); while (d.getUTCDay() % 6 === 0); return d; }
 function next(a, b) {
   const d = workday(), own = WEEK.page.includes(a) && WEEK.offices.includes(b);
+  $('ics').classList.toggle('main', way === 'look' && !mine); $('todoline').textContent = `${a} 방을 보러 가기 전에, 아침 ${CLOCK[slot]} 열차를 한 번 타 보세요.`;
   $('ics').textContent = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${CLOCK[slot]}, ${yk(a)} 출근 체험을 캘린더에 추가`; $('told').textContent = '';
   $('page').hidden = !own; $('page').href = linkOf(); $('page').textContent = `${a}에서 ${b}까지 구간별 인원 보기`;
 }
-$('ics').onclick = () => {
-  const a = nm(src), b = nm(dst), d = workday().toISOString().slice(0, 10).replace(/-/g, ''), p = n => String(n).padStart(2, '0'), [h, m] = CLOCK[slot].split(':').map(Number), e = h * 60 + m + Math.ceil(route.total / 60), at = (x, y) => `TZID=Asia/Seoul:${d}T${p(x)}${p(y)}00`, c = tally(route, slot);
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//commute-train//KO', 'BEGIN:VEVENT', `UID:${d}-${src}-${dst}-${slot}@commute-train`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;${at(h, m)}`, `DTEND;${at(Math.floor(e / 60), e % 60)}`, `SUMMARY:${a}에서 ${b}까지 출근 체험`, `LOCATION:${yk(a)}`, `DESCRIPTION:평균으로는 ${c.top[1]}과 ${c.top[2]} 사이가 가장 붐벼요. 방을 보러 가기 전에 한 번 이용해 보세요.`.replace(/과 /, batchim(c.top[1]) ? '과 ' : '와 '), 'END:VEVENT', 'END:VCALENDAR'];
-  const u = URL.createObjectURL(new Blob([L.join('\r\n')], { type: 'text/calendar' })), x = document.createElement('a'); x.href = u; x.download = `출근열차_${a}_${b}.ics`; x.click(); setTimeout(() => URL.revokeObjectURL(u), 5000);
-  $('told').textContent = '캘린더 파일을 저장했어요. 파일을 열면 일정이 추가돼요. 쉬는 날이면 날짜를 바꿔 주세요.';
+const ICS_SAID = '캘린더 파일을 저장했어요. 파일을 열면 일정이 추가돼요. 쉬는 날이면 날짜를 바꿔 주세요.';
+function rideIcs(a, b, sl) {
+  const r = makeRoute(ID(a), ID(b)), d = workday().toISOString().slice(0, 10).replace(/-/g, ''), p = n => String(n).padStart(2, '0'), [h, m] = CLOCK[sl].split(':').map(Number), e = h * 60 + m + Math.ceil(r.total / 60), at = (x, y) => `TZID=Asia/Seoul:${d}T${p(x)}${p(y)}00`, c = tally(r, sl);
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//commute-train//KO', 'BEGIN:VEVENT', `UID:${d}-${ID(a)}-${ID(b)}-${sl}@commute-train`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;${at(h, m)}`, `DTEND;${at(Math.floor(e / 60), e % 60)}`, `SUMMARY:${a}에서 ${b}까지 출근 체험`, `LOCATION:${yk(a)}`, `DESCRIPTION:평균으로는 ${c.top[1]}${batchim(c.top[1]) ? '과' : '와'} ${c.top[2]} 사이가 가장 붐벼요. 방을 보러 가기 전에 한 번 이용해 보세요.`, 'END:VEVENT', 'END:VCALENDAR'];
+  saveFile(new File([L.join('\r\n')], `출근열차_${a}_${b}.ics`, { type: 'text/calendar' }));
+}
+$('ics').onclick = () => { rideIcs(nm(src), nm(dst), slot); $('told').textContent = ICS_SAID; };
+$('wcal').onclick = () => {
+  const d = nextOn(WEEK.week).replace(/-/g, ''), url = new URL(weekLink(), location.href).href;
+  saveFile(new File([['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//commute-train//KO', 'BEGIN:VEVENT', `UID:${d}-week@commute-train`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=Asia/Seoul:${d}T090000`, `DTEND;TZID=Asia/Seoul:${d}T091000`, 'SUMMARY:자취방 계약 전에 출근부터: 새 문제', `DESCRIPTION:이번 주 AI 추천으로 만든 새 문제예요. ${url}`, `URL:${url}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')], '출근부터_새문제.ics', { type: 'text/calendar' }));
+  $('wcaltold').textContent = '캘린더 파일을 저장했어요. 파일을 열면 알림 일정이 추가돼요.';
 };
 $('send').onclick = async () => {
   const c = tally(route, slot), url = new URL(linkOf(), location.href).href, text = `${nm(src)}에서 ${nm(dst)}까지 ${CLOCK[slot]} 열차, ${c.top[1]}에서 ${c.top[2]} 사이에는 한 칸에 ${people(c.peak, seatsOf(c.top[0]))}명이 타요. 끝까지 갈 수 있나요?`;
@@ -309,14 +363,16 @@ function deal(r) {
 }
 $('rooms').onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of $('rooms').querySelectorAll('button')) x.setAttribute('aria-pressed', x === b); deal(s.rooms[+b.dataset.k]); };
 const kindOf = () => failed || own ? 'own' : inWeek && five ? 'week' : 'blind';
-function home0() { if (run) { run = false; ({ src, dst } = base5); } mode = 'title'; setWay('look'); only('start'); layout(); plan(); }
+function home0() { if (run) { run = false; src = base5; } mode = 'title'; setWay('look'); only('start'); layout(); plan(); }
 /* 역 고르기 */
 function plan() {
-  for (const [id, i, t] of [['ph', src, '집에서 가까운 역'], ['pw', dst, '회사에서 가까운 역']]) { $(id).innerHTML = `<small>${t}</small>${nm(i)}`; $(id).className = nm(i).length > 6 ? 'sm' : ''; }
-  const same = src === dst, kind = kindOf(); $('alt').disabled = false; const blind = kind !== 'own', wk = kind === 'week'; $('wkbox').hidden = !wk; $('ends').hidden = wk; $('back5').hidden = wk || !five;
-  if (wk) { const t = stateOf(five, picks5); tiles('wtiles', t, t.done ? -1 : picks5.length); gauges('wgauge', t); }
+  for (const [id, i, t] of [['ph', src, '집 근처 역'], ['pw', dst, kindOf() === 'own' ? '회사 근처 역' : '내 회사에서 가까운 역']]) { $(id).innerHTML = `<small>${t}</small>${nm(i)}`; $(id).className = nm(i).length > 6 ? 'sm' : ''; }
+  const same = src === dst, kind = kindOf(); $('alt').disabled = false; const blind = kind !== 'own', wk = kind === 'week'; const going = wk && picks5.length > 0; $('wkbox').hidden = !going; $('ends').hidden = going; $('back5').hidden = wk || !five; $('rule').innerHTML = wk && !going ? how5(five) : '';
+  // 처음 온 사람에게는 시작 단추 하나만 권한다. 다른 방식은 한 번 해 본 뒤에 보인다
+  const first = wk && !going && !Object.keys(log).length;
+  if (wk) { const t = stateOf(five, picks5); tiles('wtiles', t, t.done ? -1 : picks5.length); gauges('wgauge', t); $('wgauge').hidden = t.done; $('lead').textContent = lead5(); } else if (inWeek && !own) $('lead').textContent = failed ? LEAD.own : LEAD.none;
   $('ph').hidden = $('via').hidden = blind; $('ends').className = 'pick' + (blind ? ' one' : '');
-  $('ride').disabled = same && !blind; $('ride').textContent = wk ? stateOf(five, picks5).done ? '월요일부터 다시 도전' : `${DAYS[picks5.length]}요일 출근 시작` : blind ? '게임 시작' : `${nm(src)}에서 ${CLOCK[slot]} 열차 타기`; $('alt').hidden = failed; $('alt').textContent = wk ? '내 회사로 플레이' : blind ? '동네 직접 고르기' : '블라인드 문제 풀기';
+  $('ride').dataset.to = wk ? five.to : ''; $('ride').disabled = same && !blind; $('ride').textContent = wk ? stateOf(five, picks5).done ? '월요일부터 다시 도전' : `${DAYS[picks5.length]}요일 출근 시작` : blind ? '게임 시작' : `${nm(src)}에서 ${CLOCK[slot]} 열차 타기`; $('alt').hidden = failed || first; $('fresh').hidden = !first || late; $('alt').textContent = going ? '회사 바꾸기' : wk ? '한 문제만 풀기' : blind ? '동네 직접 고르기' : '한 문제만 풀기';
   if (same && blind) { src = WORK.concat([...TOP.keys()]).find(i => i !== dst); }
   else if (same) { $('via').textContent = '집과 회사 역이 같아요. 다른 역을 골라 주세요.'; return; }
   route = makeRoute(src, dst); const c = tally(route, slot), ks = route.seg.map(x => x[7]).filter((k, i, l) => k !== l[i - 1]);
@@ -324,7 +380,7 @@ function plan() {
   if (W) busy(); lift0();
 }
 // 첫 화면에서는 아래 판에 가리지 않게 그림을 올려, 노란 패딩을 입은 내가 보이게 한다
-function lift0() { const a = $('stage').getBoundingClientRect(), b = $('start').getBoundingClientRect(); cv.style.transform = mode === 'title' && b.height ? `translateY(${-Math.max(0, Math.round((a.bottom - b.top) / 2))}px)` : ''; }
+function lift0() { const a = $('stage').getBoundingClientRect(), b = $(mode === 'day' ? 'day' : 'start').getBoundingClientRect(); cv.style.transform = (mode === 'title' || mode === 'day') && b.height ? `translateY(${-Math.max(0, Math.round((a.bottom - b.top) / 2))}px)` : ''; }
 let who = 'home', tab = '';
 function list() {
   const q = $('q').value.replace(/\s|역$/g, ''), row = (i, L, note) => `<button type="button" data-i="${i}">${stName(i, L)}${note ? `<small>${note}</small>` : ''}</button>`, ln = i => linesAt(i).join(', ') + '호선';
@@ -335,24 +391,32 @@ function list() {
   else h = who === 'home' ? [...TOP].map(([i, k]) => row(i, '', `최근 4주 답변 ${k}개`)).join('') || '<p>역 이름을 입력하거나 위에서 호선을 골라 주세요.</p>' : WORK.map(i => row(i, '', ln(i))).join('');
   $('list').innerHTML = h; $('list').scrollTop = 0;
 }
-function openFind(w) { who = w; tab = ''; $('q').value = ''; $('ftitle').textContent = w === 'home' ? '집에서 가까운 역' : '회사에서 가까운 역'; only('find'); list(); if (matchMedia('(pointer:fine)').matches) $('q').focus(); }
-function closeFind() { only('start'); const b = $(who === 'home' ? 'ph' : 'pw'); (b.hidden ? $('alt') : b).focus({ preventScroll: true }); }
+function openFind(w) { who = w; tab = ''; $('q').value = ''; $('ftitle').textContent = w === 'home' ? '집에서 가까운 역' : '내 회사에서 가까운 역'; only('find'); list(); if (matchMedia('(pointer:fine)').matches) $('q').focus(); }
+function closeFind() { only('start'); const b = $(who === 'home' ? 'ph' : 'pw'); (b.hidden || b.closest('[hidden]') ? $('alt') : b).focus({ preventScroll: true }); }
 $('ph').onclick = () => openFind('home'); $('pw').onclick = () => openFind('work'); $('fclose').onclick = closeFind; $('q').oninput = list;
 $('find').addEventListener('keydown', e => { if (e.key === 'Escape') closeFind(); if (e.key === 'Enter' && e.target === $('q')) { const b = $('q').value && $('list').querySelector('button'); if (b) b.click(); } });
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; $('q').value = ''; const x = $('tabs').scrollLeft; list(); $('tabs').scrollLeft = x; } };
-$('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (who === 'home') { src = +b.dataset.i; setKind('own'); } else { dst = +b.dataset.i; used.clear(); } closeFind(); plan(); };
+$('list').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (who === 'home') { src = +b.dataset.i; setKind('own'); } else { setOffice(+b.dataset.i); used.clear(); store.set({ ...store.get(), to: nm(dst) }); } plan(); closeFind(); };
 $('ride').onclick = () => ({ week: go5, own: ownRide, blind: choose })[kindOf()]();
 // 고르는 방식이 바뀌면 첫 화면의 설명도 맞춘다
-const LEAD = { week: five && `AI 추천을 보고 방을 골라 5일 출근에 도전하세요! 월세 합계 ${manwon(five.won)}, 혼잡 시간 ${five.limit}분 제한!`, blind: 'AI 추천만 보고 가장 덜 붐비는 방을 맞혀 보세요! 방을 고르면 아침 8시 열차가 출발해요.', own: '살고 싶은 동네에서 회사까지 아침 8시 열차를 타 보세요!' };
-function setKind(k) { if (kindOf() !== k) $('lead').textContent = LEAD[k]; own = k === 'own'; inWeek = k === 'week'; }
-$('alt').onclick = () => { const k = kindOf(); if (k === 'blind') return openFind('home'); setKind('blind'); plan(); };
+// 새 답변을 두 주째 못 받았는지. 그때는 「매주 월요일 새 문제」라고 말하지 않는다
+const late = !!WEEK.week && Date.now() - Date.parse(WEEK.week) > 11 * 864e5;
+const LEAD = { blind: 'AI 추천만 보고 가장 덜 붐비는 방을 맞혀 보세요! 방을 고르면 아침 8시 열차가 출발해요.', own: '살고 싶은 동네에서 회사까지 아침 8시 열차를 타 보세요!', none: '이 역은 이번 주 5일 문제가 없어요. AI 추천만 보고 가장 덜 붐비는 방을 맞혀 보세요!' };
+function lead5() {
+  const r = log[logKey()], past = Object.keys(log).filter(w => w.slice(11) === five.to && w.slice(0, 10) < WEEK.week).pop();
+  if (r && !(picks5.length && !stateOf(five, picks5).done)) return `이번 주 ${r.best.why ? '기록은' : '최고 기록은'} ${brief(r.best)}! ${nextLine()}`;
+  if (!r && !picks5.length && past) return `새 문제가 나왔어요! 지난 최고 기록은 ${brief(log[past].best)}.`;
+  return !r && !picks5.length && old && old.week && old.week < WEEK.week ? `새 문제가 나왔어요! ${pitch5(five)}` : pitch5(five);
+}
+function setKind(k) { if (kindOf() !== k && LEAD[k]) $('lead').textContent = LEAD[k]; own = k === 'own'; inWeek = k === 'week'; }
+$('alt').onclick = () => { const k = kindOf(); if (k === 'blind') return openFind('home'); if (k === 'week' && picks5.length) return openFind('work'); setKind('blind'); plan(); };
 $('back5').onclick = () => { setKind('week'); plan(); };
 $('times').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (way === 'hold') start(+b.dataset.t); else { made = null; slot = +b.dataset.t; trio = mine = null; look(slot); } };
 $('again').onclick = () => way === 'hold' ? start(slot) : look(slot); $('other').onclick = home0; $('skip').onclick = () => { if (mode === 'ride' || mode === 'ready') way === 'look' ? arrive() : finish(); };
 // 첫 화면 뒤에서 혼자 타고 가는 사람
 const demo = () => s.phase === 'door' || (s.gap < .6 && s.arm > .4) ? 1 : 0;
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!W || !s || mode === 'pick' || mode === 'open' || mode === 'day' || mode === 'fix' || mode === 'end') return; clock += dt;
+  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!W || !s || mode === 'pick' || mode === 'open' || mode === 'fix' || mode === 'end') return; clock += dt;
   let p = press();
   if (mode === 'ready' && p) { mode = 'ride'; toast(tally(route, slot).peak < RULE.calm ? '한산해요! 방을 둘러보세요' : '사람들이 몰려와요! 꾹 누르세요', true, 1.2); }
   const live = mode === 'ride' || mode === 'title';
@@ -383,11 +447,9 @@ function frame(now) {
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
 }
 new ResizeObserver(() => { layout(); if (!s) plan(); lift0(); me.y = H / 2; if (s) me.tx = me.x = W / 2 + 14 - s.shoved * W * .07; }).observe($('stage'));
-if (WEEK.week && Date.now() - Date.parse(WEEK.week) > 11 * 864e5) $('old').textContent = '. 새 답변을 아직 받지 못해 지난 답변을 보여 줘요';
-$('meter').classList.remove('wait');
+if (late) $('old').textContent = '. 새 답변을 아직 받지 못해 지난 답변을 보여 줘요';
+$('meter').classList.remove('wait'); setOffice(dst); if (s) plan();
 if (failed) $('src').textContent = '이번 주 AI 답변을 불러오지 못했어요. 역을 직접 골라 플레이할 수 있어요.';
-if (inWeek && !five && !failed) $('lead').textContent = LEAD.blind;
-else if (old && old.week && WEEK.week && old.week < WEEK.week && inWeek && five) $('lead').textContent = `새 문제가 나왔어요! 월세 합계 ${manwon(five.won)}, 혼잡 시간 ${five.limit}분 제한!`;
 requestAnimationFrame(frame);
 if (ask.has('debug')) window.__ride = { get s() { return s; }, get mode() { return mode; }, get route() { return route; }, get trio() { return trio; }, get five() { return five; }, get picks() { return picks5; }, finish };
 }

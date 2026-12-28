@@ -22,7 +22,13 @@ test('방 셋은 동네와 말이 서로 다르고, 덜 끼는 방과 더 끼는
   for (let n = 0; n < 200; n++) { const l = p.three(d, over, new Set(), Math.random); assert.equal(l.length, 3); assert.equal(new Set(l.map(x => x.st)).size, 3); assert.equal(new Set(l.map(x => x.said)).size, 3); const o = l.map(x => over(x.st)); assert.ok(Math.max(...o) - Math.min(...o) >= 5); }
 });
 test('본 방은 다 볼 때까지 다시 나오지 않고, 모자라면 처음부터 다시 돈다', () => {
-  const d = p.deckOf(ais, '강남'), used = new Set(), a = p.three(d, over, used, Math.random); assert.equal(used.size, 3); const b = p.three(d, over, used, Math.random); assert.equal(b.length, 3); assert.ok(b.some(x => !a.includes(x)));
+  const d = p.deckOf(ais, '강남'); let round = 0;
+  for (let n = 0; n < 300; n++) {
+    const used = new Set(), a = p.three(d, over, used, Math.random); assert.equal(used.size, 3); const b = p.three(d, over, used, Math.random); assert.equal(b.length, 3);
+    // 남은 방으로 셋을 채우면 겹치지 않고, 못 채우면 본 방을 비우고 다시 돈다. 다시 돌 때는 우연히 같은 셋이 나올 수도 있다
+    if (used.size === 6) assert.ok(!b.some(x => a.includes(x))); else { assert.equal(used.size, 3); round++; }
+  }
+  assert.ok(round > 0 && round < 300);
   assert.equal(p.three(d.slice(0, 2), over, new Set(), Math.random), null);
 });
 test('고칠 낱말은 칭찬하는 말부터 고르고, 끝의 점은 낱말에 넣지 않는다', () => {
