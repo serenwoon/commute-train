@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { crowded, commutes, said, digest, aiName } from '../scripts/lib/answers.mjs';
+import { crowded, crowdedLines, commutes, said, digest, aiName } from '../scripts/lib/answers.mjs';
 // 아래 답은 시험용으로 지은 글이다. 실제 AI 답이 아니다.
 const ST = new Set(['신림', '봉천', '망원', '가양']);
 
@@ -27,6 +27,12 @@ test('AI 이름은 모델이 바뀌어도 서비스 이름으로 적는다', () 
   assert.equal(aiName('openai/gpt-9'), 'ChatGPT'); assert.equal(aiName('serpapi/naver-ai-mode'), '네이버 AI탭'); assert.equal(aiName('new/one', '새 AI'), '새 AI');
 });
 const res = over => ({ week_start: '2026-12-27', methodology_version: '7.3', question: { slug: 'q', text: '동네 추천해 줘' }, models: [], responses: [{ model_id: 'openai/x', status: 'ok', measured_at: '2026-12-26T15:00:00Z', response_text: '- 신림: 강남으로 출근하기 편한 동네예요.', entities: [{ name: '관악구', rank: 1 }, { name: '신림', rank: 2, slug: '신림' }] }, { model_id: 'google/y', status: 'failed', response_text: null }], ...over });
+// 인용은 첫 문장 하나지만, 「2호선이 붐빈다고 말한 답변 0개」는 뒤 문장까지 봐야 맞다
+test('붐빈다고 말한 호선은 답 전체에서 찾는다', () => {
+  const t = '9호선 급행은 지옥철이라 힘들어요. 월세는 싸요.\n- 2호선도 출근 시간에 매우 혼잡해요.\n- 7호선은 여유로워요.';
+  assert.equal(crowded(t), '9호선 급행은 지옥철이라 힘들어요.'); assert.deepEqual(crowdedLines(t), ['9', '2']); assert.deepEqual(crowdedLines('월세가 싸요'), []);
+  assert.deepEqual(digest(res({ responses: [{ model_id: 'a/b', status: 'ok', response_text: t, entities: [{ name: '신림', slug: '신림' }] }] }), ST).answers[0]?.crowdLines, ['9', '2']);
+});
 test('응답을 저장할 꼴로 줄인다. 원문은 남기지 않는다', () => {
   const d = digest(res(), ST);
   assert.equal(d.answers.length, 1); assert.deepEqual(d.answers[0].places, [{ st: '신림', name: '신림', slug: '신림', said: '강남으로 출근하기 편한 동네예요.' }]);

@@ -9,11 +9,38 @@ const G = (() => {
 const walk = (n, a, b) => a[0] === b[0] ? 60 : NET.w[n + [a[0], b[0]].sort().join('')];
 function findPath(src, dst) {
   const h = [], less = (x, y) => x.t < y.t || (x.t === y.t && x.c < y.c), seen = new Set(); let c = 0;
-  const push = v => { let i = h.push(v) - 1; while (i) { const p = (i - 1) >> 1; if (!less(h[i], h[p])) break; [h[i], h[p]] = [h[p], h[i]]; i = p; } };
-  const pop = () => { const top = h[0], v = h.pop(); if (h.length) { h[0] = v; let i = 0; for (;;) { let m = i; for (const j of [2 * i + 1, 2 * i + 2]) if (j < h.length && less(h[j], h[m])) m = j; if (m === i) break; [h[i], h[m]] = [h[m], h[i]]; i = m; } } return top; };
+  const push = v => {
+    let i = h.push(v) - 1;
+    while (i) {
+      const p = (i - 1) >> 1;
+      if (!less(h[i], h[p])) break;
+      [h[i], h[p]] = [h[p], h[i]];
+      i = p;
+    }
+  };
+  const pop = () => {
+    const top = h[0], v = h.pop();
+    if (h.length) {
+      h[0] = v;
+      let i = 0;
+      for (;;) {
+        let m = i;
+        for (const j of [2 * i + 1, 2 * i + 2]) if (j < h.length && less(h[j], h[m])) m = j;
+        if (m === i) break;
+        [h[i], h[m]] = [h[m], h[i]];
+        i = m;
+      }
+    }
+    return top;
+  };
   for (const k of G.at[src]) push({ t: 0, c: 0, k, n: src, p: null });
   while (h.length) {
-    const u = pop(); if (u.n === dst) { const legs = []; for (let x = u; x.p; x = x.p) if (x.r) legs.unshift({ key: x.k, a: x.p.n, b: x.n, at: x.p.t, sec: x.t - x.p.t, r: x.r }); return { t: u.t, legs }; }
+    const u = pop();
+    if (u.n === dst) {
+      const legs = [];
+      for (let x = u; x.p; x = x.p) if (x.r) legs.unshift({ key: x.k, a: x.p.n, b: x.n, at: x.p.t, sec: x.t - x.p.t, r: x.r });
+      return { t: u.t, legs };
+    }
     const id = u.k + u.n; if (seen.has(id)) continue; seen.add(id);
     for (const [b, t, r] of G.go.get(id)) push({ t: u.t + t + STOP, c: ++c, k: u.k, n: b, p: u, r });
     for (const k of G.at[u.n]) if (k !== u.k) push({ t: u.t + walk(u.n, u.k, k) + WAIT, c: ++c, k, n: u.n, p: u });
@@ -24,7 +51,10 @@ const lineOf = k => k[0], stName = (i, L) => NET.st[i][0] === '이수' && L === 
 function makeRoute(src, dst) {
   const p = findPath(src, dst);
   const load = (l, s) => l.r[Math.min(7, Math.floor((SLOT[s] * 3600 + l.at - 27000) / 1800))];
-  return { src, dst, total: p.t, seg: p.legs.map(l => { const L = lineOf(l.key); return [L, stName(l.a, L), stName(l.b, L), l.sec, load(l, 0), load(l, 1), load(l, 2), l.key, l.a, l.b]; }) };
+  return { src, dst, total: p.t, seg: p.legs.map(l => {
+    const L = lineOf(l.key);
+    return [L, stName(l.a, L), stName(l.b, L), l.sec, load(l, 0), load(l, 1), load(l, 2), l.key, l.a, l.b];
+  }) };
 }
 // i번째 구간에서 못 내리면: 내리려던 역과 그다음 역. 종점이면 다음 역이 없다
 function passed(route, i) {
@@ -34,6 +64,10 @@ function passed(route, i) {
 }
 const tally = (route, slot) => {
   let over = 0, all = 0, top = null;
-  for (const s of route.seg) { all += s[3]; if (s[4 + slot] > 100) over += s[3]; if (!top || s[4 + slot] > top[4 + slot]) top = s; }
+  for (const s of route.seg) {
+    all += s[3];
+    if (s[4 + slot] > 100) over += s[3];
+    if (!top || s[4 + slot] > top[4 + slot]) top = s;
+  }
   return { over: over / 60, ride: all / 60, peak: top[4 + slot], top };
 };

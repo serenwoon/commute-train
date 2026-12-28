@@ -2,12 +2,23 @@
 const DAYS = ['월', '화', '수', '목', '금'], tenth = n => Math.round(n * 10) / 10;
 // 금요일까지 가는 길마다 끼인 시간. 적은 것부터
 function waysOf(wk) {
-  const out = []; (function go(i, left, total) { if (left < 0 || total > wk.limit) return; if (i === 5) return out.push(total); for (const x of wk.days[i].trio) go(i + 1, left - x.cost, tenth(total + x.over)); })(0, wk.won, 0);
+  const out = [];
+  (function go(i, left, total) {
+    if (left < 0 || total > wk.limit) return;
+    if (i === 5) return out.push(total);
+    for (const x of wk.days[i].trio) go(i + 1, left - x.cost, tenth(total + x.over));
+  })(0, wk.won, 0);
   return out.sort((a, b) => a - b);
 }
 // 고른 방 번호들 → 쌓인 시간, 남은 월세 예산(만 원), 날마다의 등급, 끝난 까닭(time 한도를 넘음, won 다음 날 월세가 모자람)
 function stateOf(wk, picks) {
-  let total = 0, left = wk.won; const marks = picks.map((k, i) => { const l = wk.days[i].trio, v = l[k].over, o = l.map(x => x.over); total = tenth(total + v); left -= l[k].cost; return v - Math.min(...o) < 1 ? 'low' : Math.max(...o) - v < 1 ? 'high' : 'mid'; });
+  let total = 0, left = wk.won;
+  const marks = picks.map((k, i) => {
+    const l = wk.days[i].trio, v = l[k].over, o = l.map(x => x.over);
+    total = tenth(total + v);
+    left -= l[k].cost;
+    return v - Math.min(...o) < 1 ? 'low' : Math.max(...o) - v < 1 ? 'high' : 'mid';
+  });
   const next = wk.days[picks.length], why = total > wk.limit ? 'time' : next && Math.min(...next.trio.map(x => x.cost)) > left ? 'won' : '';
   return { total, left, marks, last: picks.length - 1, why, done: !!why || !next };
 }
@@ -31,4 +42,21 @@ function yearOf(l, k) {
   const me = l[k], hours = m => Math.round(m * YEAR / 60) || 0, calm = [...l].sort((a, b) => a.over - b.over || a.cost - b.cost)[0], cheap = [...l].sort((a, b) => a.cost - b.cost || a.over - b.over)[0];
   const by = me.over - calm.over >= 1 ? 'calm' : me.cost > cheap.cost ? 'cheap' : '', v = { calm, cheap }[by];
   return { won: me.cost * 12, hours: hours(me.over), vs: v ? { st: v.st, by, won: (me.cost - v.cost) * 12, hours: hours(me.over - v.over) } : null };
+}
+// 도전 링크에 담는 글자: 그 주와 고른 방 번호. 이름이나 다른 정보는 담지 않는다
+const codeOf = (week, picks) => week.replace(/-/g, '') + '-' + picks.join('');
+// 링크를 다시 읽는다. 문제를 함께 주면 규칙대로 끝까지 간 기록만 받는다
+function readCode(c, wk) {
+  const m = /^(\d{4})(\d\d)(\d\d)-([0-2]{1,5})$/.exec(c || ''); if (!m) return null;
+  const r = { week: m.slice(1, 4).join('-'), picks: [...m[4]].map(Number) }; if (!wk) return r;
+  const t = stateOf(wk, r.picks);
+  return t.done && t.left >= 0 && r.picks.every((_, i) => !i || !stateOf(wk, r.picks.slice(0, i)).done) ? r : null;
+}
+// 나와 친구의 기록을 비교한 한 줄. win은 1 이김, 0 같음, -1 짐
+function duel(me, you) {
+  const more = tenth(you.total - me.total), far = failDay(me) - failDay(you), retry = '다시 도전해 보세요!';
+  if (!me.why && !you.why) return !more ? { win: 0, text: '친구와 혼잡 시간이 똑같아요!' } : more > 0 ? { win: 1, text: `친구보다 혼잡 시간이 ${mins(more)} 짧아요. 이겼어요!` } : { win: -1, text: `친구의 혼잡 시간이 ${mins(-more)} 더 짧아요. ${retry}` };
+  if (!me.why) return { win: 1, text: `친구는 ${DAYS[failDay(you)]}요일에 실패했어요. 이겼어요!` };
+  if (!you.why) return { win: -1, text: `친구는 5일 출근에 성공했어요. ${retry}` };
+  return !far ? { win: 0, text: `친구와 같은 요일에 실패했어요. ${retry}` } : far > 0 ? { win: 1, text: `친구보다 ${far}일 더 출근했어요. 이겼어요!` } : { win: -1, text: `친구가 ${-far}일 더 출근했어요. ${retry}` };
 }

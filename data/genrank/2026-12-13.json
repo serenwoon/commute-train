@@ -129,7 +129,21 @@
     "은평구"
    ],
    "commute": true,
-   "crowded": ""
+   "crowded": "",
+   "sources": [
+    {
+     "site": "mydailybyte.com",
+     "crowd": false
+    },
+    {
+     "site": "eomisae.co.kr",
+     "crowd": false
+    },
+    {
+     "site": "a-ha.io",
+     "crowd": false
+    }
+   ]
   },
   {
    "id": "google/gemini-3.5-flash-lite",
@@ -192,7 +206,33 @@
     "은평구"
    ],
    "commute": true,
-   "crowded": ""
+   "crowded": "",
+   "sources": [
+    {
+     "site": "weolbu.com",
+     "crowd": false
+    },
+    {
+     "site": "gobang.kr",
+     "crowd": false
+    },
+    {
+     "site": "lifestylerich.tistory.com",
+     "crowd": false
+    },
+    {
+     "site": "help.3o3.co.kr",
+     "crowd": false
+    },
+    {
+     "site": "gokorea.kr",
+     "crowd": null
+    },
+    {
+     "site": "oh24.co.kr",
+     "crowd": null
+    }
+   ]
   },
   {
    "id": "openai/gpt-6-luna",
@@ -235,7 +275,13 @@
     "노원구"
    ],
    "commute": true,
-   "crowded": ""
+   "crowded": "",
+   "sources": [
+    {
+     "site": "yna.co.kr",
+     "crowd": false
+    }
+   ]
   },
   {
    "id": "serpapi/google-ai-overview",
@@ -340,7 +386,37 @@
     "성북구"
    ],
    "commute": true,
-   "crowded": ""
+   "crowded": "",
+   "sources": [
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    },
+    {
+     "site": "youtube.com",
+     "crowd": false
+    },
+    {
+     "site": "youtube.com",
+     "crowd": false
+    },
+    {
+     "site": "help.3o3.co.kr",
+     "crowd": false
+    },
+    {
+     "site": "youtube.com",
+     "crowd": false
+    },
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    },
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    }
+   ]
   },
   {
    "id": "serpapi/naver-ai-mode",
@@ -348,7 +424,8 @@
    "places": [],
    "rest": [],
    "commute": false,
-   "crowded": ""
+   "crowded": "",
+   "sources": []
   },
   {
    "id": "serpapi/naver-ai-overview",
@@ -397,7 +474,29 @@
     "노원구"
    ],
    "commute": true,
-   "crowded": ""
+   "crowded": "",
+   "sources": [
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    },
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    },
+    {
+     "site": "gobang.kr",
+     "crowd": false
+    },
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    },
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    }
+   ]
   }
  ]
 }

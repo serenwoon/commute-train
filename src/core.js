@@ -20,7 +20,10 @@ function newRide(route, slot, look) {
   const legs = route.seg.map(s => ({ line: s[0], from: s[1], to: s[2], min: s[3] / 60, load: s[4 + slot], key: s[7], cap: s[0] === '9' ? 154 : RULE.seats, /* 9호선은 여섯 칸에 922명이 100% */ swap: false }));
   legs.forEach((l, i) => { l.swap = i > 0 && legs[i - 1].key !== l.key; l.skim = l.load < RULE.calm; });
   const eff = legs.reduce((a, l) => a + l.min * (l.skim ? RULE.skim : 1), 0), top = legs.reduce((n, l, i) => l.load > legs[n].load ? i : n, 0), spm = clamp(RULE.longest / eff, RULE.slowest, RULE.secPerMin);
-  if (look) legs.forEach((l, i) => { l.sec = Math.max(Math.min(LOOK.least, 7 / legs.length), Math.min(.9, LOOK.sec / eff * l.min * (l.skim ? RULE.skim : 1))); l.hold = i === top ? LOOK.top : 0; });
+  if (look) legs.forEach((l, i) => {
+    l.sec = Math.max(Math.min(LOOK.least, 7 / legs.length), Math.min(.9, LOOK.sec / eff * l.min * (l.skim ? RULE.skim : 1)));
+    l.hold = i === top ? LOOK.top : 0;
+  });
   return { spm, legs, i: 0, phase: 'door', t: 0, gap: 0.8, arm: 1, spent: false, shoved: 0, safe: 0, read: 0, like: 0, liked: [], done: null, slot, look: !!look };
 }
 // 문이 열려 있는 동안(door) 다음 구간의 사람이 타고, 그다음 달린다(ride). 갈아탈 때는 swap.
@@ -52,7 +55,15 @@ function step(s, press, dt, like) {
     const squeeze = ((door ? RULE.door : RULE.ride) + (liking ? RULE.reach : 0)) * f, push = on * (door ? RULE.holdDoor : RULE.hold);
     s.gap = clamp(s.gap + (push - squeeze + RULE.ease * (1 - f)) * dt, 0, 1);
     s.safe = Math.max(0, s.safe - dt);
-    if (s.gap === 0 && !s.safe) { s.shoved++; s.gap = 0.34; s.safe = 1; s.event = 'shove'; s.like = 0; s.let = true; if (s.shoved >= RULE.shoves) { s.done = 'missed'; return s; } }
+    if (s.gap === 0 && !s.safe) {
+      s.shoved++;
+      s.gap = 0.34;
+      s.safe = 1;
+      s.event = 'shove';
+      s.like = 0;
+      s.let = true;
+      if (s.shoved >= RULE.shoves) { s.done = 'missed'; return s; }
+    }
   }
   if (s.gap > 0.5 && !liking) s.read = Math.min(1, s.read + dt / Math.max(total(s) * 0.62, ROOMS * RULE.look));
   return on1(s, dt);

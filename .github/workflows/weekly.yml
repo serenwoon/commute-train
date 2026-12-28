@@ -28,9 +28,9 @@ jobs:
       - run: node scripts/build.mjs
       - name: 받은 답 저장
         run: |
-          git add data/genrank
+          git add data/genrank docs/pages.md
           if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '새 주의 AI 답 저장'
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m '새 주의 AI 답과 쪽 목록 저장'
             git push
           fi
       - uses: actions/configure-pages@v6

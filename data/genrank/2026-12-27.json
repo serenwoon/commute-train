@@ -103,7 +103,33 @@
     "강남구"
    ],
    "commute": true,
-   "crowded": ""
+   "crowded": "",
+   "sources": [
+    {
+     "site": "dailypop.kr",
+     "crowd": false
+    },
+    {
+     "site": "gobang.kr",
+     "crowd": false
+    },
+    {
+     "site": "welcomehomes.kr",
+     "crowd": false
+    },
+    {
+     "site": "dongrank.com",
+     "crowd": false
+    },
+    {
+     "site": "mydailybyte.com",
+     "crowd": false
+    },
+    {
+     "site": "dailypop.kr",
+     "crowd": false
+    }
+   ]
   },
   {
    "id": "google/gemini-3.5-flash-lite",
@@ -168,7 +194,29 @@
     "영등포구"
    ],
    "commute": true,
-   "crowded": "9호선 급행열차의 '지옥출퇴근' 악명을 견뎌야 할 수 있으며, 인기 지역은 원룸 가격이 꽤 나갑니다."
+   "crowded": "9호선 급행열차의 '지옥출퇴근' 악명을 견뎌야 할 수 있으며, 인기 지역은 원룸 가격이 꽤 나갑니다.",
+   "sources": [
+    {
+     "site": "dongrank.com",
+     "crowd": null
+    },
+    {
+     "site": "gobang.kr",
+     "crowd": false
+    },
+    {
+     "site": "mydailybyte.com",
+     "crowd": false
+    },
+    {
+     "site": "help.3o3.co.kr",
+     "crowd": false
+    },
+    {
+     "site": "blahblahmag.com",
+     "crowd": false
+    }
+   ]
   },
   {
    "id": "openai/gpt-6-luna",
@@ -218,7 +266,13 @@
     "서울 청년안심주택"
    ],
    "commute": true,
-   "crowded": ""
+   "crowded": "",
+   "sources": [
+    {
+     "site": "housing.seoul.go.kr",
+     "crowd": false
+    }
+   ]
   },
   {
    "id": "serpapi/google-ai-overview",
@@ -288,7 +342,41 @@
     "광진구"
    ],
    "commute": true,
-   "crowded": ""
+   "crowded": "",
+   "sources": [
+    {
+     "site": "mydailybyte.com",
+     "crowd": false
+    },
+    {
+     "site": "help.3o3.co.kr",
+     "crowd": false
+    },
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    },
+    {
+     "site": "youtube.com",
+     "crowd": false
+    },
+    {
+     "site": "gobang.kr",
+     "crowd": false
+    },
+    {
+     "site": "oh24.co.kr",
+     "crowd": false
+    },
+    {
+     "site": "allurekorea.com",
+     "crowd": false
+    },
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    }
+   ]
   },
   {
    "id": "serpapi/naver-ai-mode",
@@ -296,7 +384,8 @@
    "places": [],
    "rest": [],
    "commute": false,
-   "crowded": ""
+   "crowded": "",
+   "sources": []
   },
   {
    "id": "serpapi/naver-ai-overview",
@@ -339,7 +428,29 @@
     "노원구"
    ],
    "commute": true,
-   "crowded": ""
+   "crowded": "",
+   "sources": [
+    {
+     "site": "genrank.com",
+     "crowd": false
+    },
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    },
+    {
+     "site": "gobang.kr",
+     "crowd": false
+    },
+    {
+     "site": "blog.naver.com",
+     "crowd": false
+    },
+    {
+     "site": "mydailybyte.com",
+     "crowd": false
+    }
+   ]
   }
  ]
 }

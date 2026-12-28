@@ -47,3 +47,9 @@ test('호선을 말한 문장은 그 역에 그 호선이 서야 쓴다', () => 
   const lines = st => ({ 마곡: ['5'], 가양: ['9'], 군자: ['5', '7'] })[st], a = [{ ai: 'A', places: ['마곡', '가양'].map(st => ({ st, name: st, said: '9호선 급행을 타면 강남까지 매우 수월합니다.' })) }, { ai: 'B', places: [{ st: '군자', name: '군자', said: '5·7호선 교통을 쓰는 차분한 주거지입니다.' }] }, { ai: 'C', places: [{ st: '마곡', name: '마곡', said: '새 건물이 많아 주거 환경이 깔끔합니다.' }] }];
   assert.deepEqual(p.deckOf(a, '강남', lines).map(x => x.ai + x.st), ['A가양', 'B군자', 'C마곡']);
 });
+test('「살펴볼 만해요」는 한 덩어리로 바꾼다. 뒤쪽만 바꾸면 「살펴볼 빽빽해요」가 된다', () => {
+  for (const [t, w, end] of [['회사가 마곡·여의도 등 서쪽이면 살펴볼 만해요.', '살펴볼 만해요', /요$/], ['번화한 편이지만 다양한 생활 편의를 원하면 고려할 만합니다.', '고려할 만합니다', /니다$/]]) {
+    const l = p.cut(t), i = p.target(l); assert.equal(l[i].w, w); assert.equal(l[i].tail, '.');
+    assert.equal(l.map(x => x.head + x.w + x.tail).join(' '), t); for (const h of p.hints(l[i].w, { over: 12, ride: 15 })) assert.match(h, end);
+  }
+});

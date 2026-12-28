@@ -9,6 +9,10 @@ createServer(async (q, r) => {
   if (p === '/') { r.writeHead(302, { Location: base }); return r.end(); }
   p = normalize(p.replace(base, '/')); if (p.endsWith('/')) p += 'index.html';
   const read = f => readFile(new URL('../dist' + f, import.meta.url));
-  try { const b = await read(p); r.writeHead(200, { 'Content-Type': TYPE[extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(b); }
+  try {
+    const b = await read(p);
+    r.writeHead(200, { 'Content-Type': TYPE[extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    r.end(b);
+  }
   catch { r.writeHead(404, { 'Content-Type': TYPE['.html'] }); r.end(await read('/404.html').catch(() => '404')); }
 }).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}${base}`));

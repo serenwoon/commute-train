@@ -1,0 +1,18 @@
+{
+  "id": "/commute-train/",
+  "name": "자취방 계약 전에 출근부터",
+  "short_name": "출근부터",
+  "description": "AI가 추천한 동네에서 5일 출근에 도전하는 게임",
+  "lang": "ko",
+  "start_url": "/commute-train/",
+  "scope": "/commute-train/",
+  "display": "standalone",
+  "background_color": "#33363a",
+  "theme_color": "#33363a",
+  "categories": ["games", "lifestyle"],
+  "icons": [
+    { "src": "/commute-train/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/commute-train/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/commute-train/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

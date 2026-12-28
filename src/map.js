@@ -6,7 +6,10 @@ const stripOf = (seg, slot, max) => {
 // 여러 동네에서 떠난 선이 회사 역 하나에서 만난다. 줄: { st, seg, over, text, note, me, attrs, slot }
 function mapOf(rows, to, slot = 1) {
   const max = Math.max(...rows.map(r => r.seg.reduce((n, s) => n + s[3], 0))) / 60, L = rows[0].seg[rows[0].seg.length - 1][0];
-  return '<div class="map">' + rows.map(r => { const tag = r.attrs ? 'button' : 'div'; return `<${tag}${r.attrs ? ` type="button" ${r.attrs}` : ''} class="way${r.me ? ' me' : ''}${r.attrs ? ' town' : ''}"><span class="head"><b>${r.st}</b><span>${r.text || ''}</span><em>${mins(r.over)}</em></span>${r.note ? `<span class="note">${r.note}</span>` : ''}${stripOf(r.seg, r.slot ?? slot, max)}</${tag}>`; }).join('') + `<p class="arr"><span class="ln" data-line="${L}">${L}</span>${to}</p></div>`;
+  return '<div class="map">' + rows.map(r => {
+    const tag = r.attrs ? 'button' : 'div';
+    return `<${tag}${r.attrs ? ` type="button" ${r.attrs}` : ''} class="way${r.me ? ' me' : ''}${r.attrs ? ' town' : ''}"><span class="head"><b>${r.st}</b><span>${r.text || ''}</span><em>${mins(r.over)}</em></span>${r.note ? `<span class="note">${r.note}</span>` : ''}${stripOf(r.seg, r.slot ?? slot, max)}</${tag}>`;
+  }).join('') + `<p class="arr"><span class="ln" data-line="${L}">${L}</span>${to}</p></div>`;
 }
 // 한 칸에 탄 사람을 한 명에 점 하나로 찍는다. 정원까지는 호선 색, 넘긴 사람은 검정
 const DOT_ROWS = 6, dotAt = i => `M${Math.floor(i / DOT_ROWS) * 10 + 5} ${i % DOT_ROWS * 10 + 5}h0`;
