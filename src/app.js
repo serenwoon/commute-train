@@ -63,6 +63,7 @@ const six = l => {
 
 /*PICK*/
 /*WEEK5*/
+/*VISIT*/
 /*FIVE*/
 /*SHAKE*/
 /*TRAIL*/
@@ -155,7 +156,7 @@ const trail = makeTrail(history, () => {
   home0();
 });
 addEventListener('popstate', trail.pop);
-const SHEETS = ['start', 'find', 'choose', 'shake', 'day', 'fix', 'end'], only = id => {
+const SHEETS = ['start', 'find', 'visit', 'choose', 'shake', 'day', 'fix', 'end'], only = id => {
   trail.at(id === 'start');
   for (const x of SHEETS) $(x).hidden = x !== id;
   if (id) $(id).scrollTop = 0;
@@ -366,7 +367,8 @@ const soon = () => {
   const d = nextOn(WEEK.week);
   return Date.parse(d + 'T09:00:00+09:00') > Date.now() ? d : '';
 }, nextLine = () => soon() ? `다음 문제는 ${day2(soon())} 월요일에 나와요!` : '다음 문제를 준비하고 있어요!';
-const keep5 = () => store.set({ to: nm(dst), log, week: WEEK.week, runs: { week: WEEK.week, of: { ...runs5(), [nm(dst)]: { sig: sig5, picks: picks5, first: first5, deal: deal5, shook: shook5 } } } });
+let visits = cleanVisits((store.get() || {}).visits, st => ID(st) >= 0);
+const keep5 = () => store.set({ visits, to: nm(dst), log, week: WEEK.week, runs: { week: WEEK.week, of: { ...runs5(), [nm(dst)]: { sig: sig5, picks: picks5, first: first5, deal: deal5, shook: shook5 } } } });
 const save5 = () => {
   const t = stateOf(five, picks5);
   deal5 = -1;
@@ -784,7 +786,7 @@ function saidOf(a) {
 }
 // 이번 주 AI 답 여섯을 내 회사까지의 열차로 견준다
 function aiPart(b) {
-  const rows = byAI(WEEK.ais, b, slot, tripOf), go = (p, ai) => `<button type="button" data-ai="${esc(ai)}" data-st="${p.st}"${p.st === nm(src) ? ' class="me"' : ''}>${p.st}</button><b${p.over < 1 ? ' class="free"' : ''}>${mins(p.over)}</b>`;
+  const rows = byAI(WEEK.ais, b, slot, tripOf), go = (p, ai) => `<button type="button" data-ai="${esc(ai)}" data-st="${p.st}"${p.st === nm(src) ? ' class="me"' : ''}>${p.st}</button><b${p.over < 1 ? ' class="free"' : ''}>${mins(p.over)}</b><small>${genA(p.st, 'GenRank.com')}</small>`;
   $('atitle').textContent = failed ? '이번 주 AI 답변을 불러오지 못했어요' : '어느 AI의 추천이 가장 덜 붐빌까요?';
   $('aitable').innerHTML = failed ? `<p>역을 직접 골라 플레이할 수 있어요. AI 답변까지 비교하려면 다시 시도해 주세요.</p><button type="button" class="line" data-reload>다시 시도</button>` : `<p>${verdict(rows, b)}</p><table class="aitab"><thead><tr><th scope="col">AI</th><th scope="col">첫 번째 추천</th><th scope="col">추천 중 가장 덜 붐비는 동네</th></tr></thead><tbody>`
     + rows.map(r => `<tr><th scope="row">${esc(r.ai)}</th>` + (r.first ? `<td>${go(r.first, r.ai)}</td><td>${r.best.i ? go(r.best, r.ai) : '첫 번째 추천과 같아요'}</td>` : `<td colspan="2">${r.n ? '회사 동네만 추천했어요' : '이번 주에는 추천한 동네가 없어요'}</td>`) + '</tr>').join('')
@@ -918,7 +920,7 @@ function lift0() {
 let who = 'home', tab = '';
 function list() {
   const q = $('q').value.replace(/\s|역$/g, ''), row = (i, L, note) => `<button type="button" data-i="${i}">${stName(i, L)}${note ? `<small>${note}</small>` : ''}</button>`, ln = i => linesAt(i).join(', ') + '호선';
-  $('tabs').innerHTML = `<button type="button" data-t="" aria-pressed="${!q && !tab}">${who === 'home' && TOP.size ? 'AI 추천' : '빠른 선택'}</button>` + Object.keys(NET.order).map(L => `<button type="button" data-t="${L}" aria-label="${L}호선" aria-pressed="${!q && tab === L}">${badge(L)}</button>`).join('');
+  $('tabs').innerHTML = `<button type="button" data-t="" aria-pressed="${!q && !tab}">${who !== 'work' && TOP.size ? 'AI 추천' : '빠른 선택'}</button>` + Object.keys(NET.order).map(L => `<button type="button" data-t="${L}" aria-label="${L}호선" aria-pressed="${!q && tab === L}">${badge(L)}</button>`).join('');
   let h;
   if (q) {
     const all = [...new Set(Object.values(NET.order).flat())], at = i => Math.min(...[nm(i), stName(i, '4')].map(n => (n.indexOf(q) + 99) % 99));
@@ -928,23 +930,61 @@ function list() {
     const o = linesAt(i).filter(x => x !== tab);
     return row(i, tab, o.length ? o.join(', ') + '호선 환승' : '');
   }).join('');
-  else h = who === 'home' ? [...TOP].map(([i, k]) => row(i, '', `최근 4주 답변 ${k}개`)).join('') || '<p>역 이름을 입력하거나 위에서 호선을 골라 주세요.</p>' : WORK.map(i => row(i, '', ln(i))).join('');
+  else h = who !== 'work' ? [...TOP].map(([i, k]) => row(i, '', `최근 4주 답변 ${k}개`)).join('') || '<p>역 이름을 입력하거나 위에서 호선을 골라 주세요.</p>' : WORK.map(i => row(i, '', ln(i))).join('');
   $('list').innerHTML = h; $('list').scrollTop = 0;
 }
 function openFind(w) {
   who = w;
   tab = '';
   $('q').value = '';
-  $('ftitle').textContent = w === 'home' ? '집에서 가까운 역' : '내 회사에서 가까운 역';
+  $('ftitle').textContent = { home: '집에서 가까운 역', work: '내 회사에서 가까운 역', visit: '보러 갈 방에서 가까운 역' }[w];
   only('find');
   list();
   if (matchMedia('(pointer:fine)').matches) $('q').focus();
 }
 function closeFind() {
+  if (who === 'visit') { showVisit(); $('vst').focus({ preventScroll: true }); return; }
   only('start');
   const b = $(who === 'home' ? 'ph' : 'pw');
   (b.hidden || b.closest('[hidden]') ? $('alt') : b).focus({ preventScroll: true });
 }
+// 보러 갈 방 적어 두기. 연 자리(첫 화면이나 결과)로 돌아간다
+let vAt = -1, vBack = 'start';
+function drawVisit(told = '') {
+  const b = nm(dst), rows = visitRows(visits, b, (st, to) => tripOf(st, to, 1)), full = visits.length >= VISITS;
+  $('vtitle').textContent = `보러 갈 방, ${b}까지`;
+  $('vline').textContent = visitLine(rows);
+  $('vlist').innerHTML = rows.map(x => {
+    const mid = NET.st[ID(x.st)][3]?.[1], n = WEEK.by[x.st]?.n;
+    return `<li><b>${x.st}<em>${mins(x.over)}</em></b><p>월세 ${manwon(x.won)}, ${x.here ? '회사와 같은 역' : `열차 ${Math.round(x.ride)}분`}</p>${mid ? `<p>이 동네 월세 중간값 ${manwon(mid)}</p>` : ''}<div>${n ? genA(x.st, `GenRank.com 답변 ${n}개`) : ''}${x.here ? '' : `<button type="button" data-go="${x.i}" aria-label="${x.st}에서 ${b}까지 타 보기">타 보기</button>`}<button type="button" data-del="${x.i}" aria-label="${x.st} 월세 ${x.won}만 원 방 지우기">지우기</button></div></li>`;
+  }).join('');
+  $('vst').innerHTML = `<small>가까운 역</small>${vAt < 0 ? '역 고르기' : nm(vAt)}`;
+  $('vform').hidden = full;
+  $('vtold').textContent = told;
+}
+function showVisit() { drawVisit(); only('visit'); }
+function openVisit(at = -1) { vBack = mode === 'end' ? 'end' : 'start'; vAt = at; $('vwon').value = ''; showVisit(); }
+const countVisits = () => { $('vgo').textContent = visits.length ? `보러 갈 방 ${visits.length}곳` : '보러 갈 방 비교'; };
+const saveVisits = l => { visits = l; store.set({ ...store.get(), visits }); countVisits(); };
+$('vgo').onclick = $('vgo5').onclick = () => openVisit();
+$('vkeep').onclick = () => openVisit(src);
+$('vclose').onclick = () => { if (vBack === 'end') only('end'); else home0(); };
+$('vst').onclick = () => openFind('visit');
+$('vform').onsubmit = e => {
+  e.preventDefault();
+  const n = wonOf($('vwon').value);
+  if (vAt < 0) return drawVisit('방에서 가까운 역을 골라 주세요.');
+  if (!n) { drawVisit('월세를 숫자로 적어 주세요. 예: 55'); return $('vwon').focus(); }
+  const l = addVisit(visits, { st: nm(vAt), won: n });
+  if (l === visits) return drawVisit('이미 적어 둔 방이에요.');
+  saveVisits(l); vAt = -1; $('vwon').value = ''; drawVisit(); $('visit').scrollTop = 0;
+};
+$('vlist').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.del) { saveVisits(visits.filter((_, i) => i !== +b.dataset.del)); drawVisit(); return $('vtitle').parentElement.querySelector('button').focus(); }
+  src = ID(visits[+b.dataset.go].st); route = makeRoute(src, dst); run = false; setKind('own'); ownRide();
+};
+countVisits();
 $('ph').onclick = () => openFind('home');
 $('pw').onclick = () => openFind('work');
 $('fclose').onclick = closeFind;
@@ -969,6 +1009,7 @@ $('tabs').onclick = e => {
 $('list').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (who === 'visit') { vAt = +b.dataset.i; return closeFind(); }
   if (who === 'home') { src = +b.dataset.i; setKind('own'); } else {
     setOffice(+b.dataset.i);
     used.clear();

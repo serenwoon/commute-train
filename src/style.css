@@ -441,6 +441,34 @@ button:active:not(:disabled){filter:brightness(.93)}
 .gen a{display:inline-block;padding:11px 0;margin-block:-3px}
 .todo .main{margin:10px 0 2px;border:0;font-size:17px}
 /* 고쳐 쓰기 */
+/* 보러 갈 방. 노선도의 역처럼 한 곳씩 줄로 놓는다 */
+#visit h2{font-size:23px}
+#vline{margin:8px 0 0;font-weight:700;word-break:keep-all}
+#vlist{list-style:none;margin:12px 0 0;padding:0;border-top:2px solid var(--ink)}
+#vlist:empty{display:none}
+#vlist li{padding:10px 0 4px;border-bottom:1px solid #bec1c4;font-size:15px}
+#vlist li>b{display:flex;justify-content:space-between;gap:10px;font-size:18px;font-weight:900}
+#vlist em{font:400 21px/1.2 var(--big);white-space:nowrap}
+#vlist p{margin:0;line-height:1.45}
+#vlist a{display:inline-block;min-height:24px;color:inherit;text-underline-offset:3px}
+#vlist div{display:flex;justify-content:flex-end;align-items:center;gap:16px;white-space:nowrap}
+#vlist div a{margin-right:auto;font-size:14px}
+#vlist button{min-width:44px;min-height:44px;padding:0;background:none;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#vform h3{margin:20px 0 8px}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.vrow :is(button,label){display:block;min-height:62px;padding:8px 20px;border:2px solid var(--ink);border-radius:var(--pill);background:#fff;font-weight:900;font-size:18px;line-height:1.25;text-align:left}
+.vrow small{display:block;font-weight:500;font-size:13px}
+.vrow label{position:relative;padding:0}
+.vrow label small{position:absolute;left:20px;top:8px;pointer-events:none}
+#vclose{min-width:44px;text-align:right}
+#vwon{display:block;width:100%;height:58px;padding:22px 20px 4px;border:0;border-radius:var(--pill);background:none;color:var(--ink);font:inherit;-webkit-user-select:text;user-select:text}
+#vwon:focus{outline:none}
+.vrow label:focus-within{outline:3px solid var(--me);outline-offset:2px}
+#vwon::placeholder{color:#6b7075}
+#vtold{margin:8px 0;color:#b3180f;font-weight:700}
+.aitab td small{display:block;font-size:13px}
+.aitab td small a{display:inline-block;min-height:24px;color:inherit;text-underline-offset:3px}
+.num td small{display:block;font-size:13px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:-8px}
 #xskip{flex:none;min-width:44px;text-align:right}
 #xfrom{margin:0;font-size:15px;line-height:1.35}

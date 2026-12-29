@@ -92,11 +92,23 @@ test('동네를 모두 모은 쪽이 있고, 모든 쪽의 메뉴에서 갈 수 
   const h = html('from/index.html'); for (const st of data.page) { assert.ok(h.includes(`href="${base}from/${data.slug[st]}/"`), st); assert.ok(ents(h).has(entOf(st)), st); }
   for (const [f, x] of pages) assert.match(x, new RegExp(`<nav class="top">[\\s\\S]*?href="${base}from/"`), f);
 });
-test('README에 적은 우리 주소와 그림이 실제로 있다', () => {
-  const md = readFileSync(new URL('../README.md', import.meta.url), 'utf8'), ours = [...md.matchAll(/https:\/\/serenwoon\.github\.io\/commute-train\/([\w./-]*)/g)].map(m => m[1]), pics = [...md.matchAll(/(?:src="|\]\()(docs\/[^")]+)/g)].map(m => m[1]);
+// 손으로 쓴 문서. 쪽 목록(docs/pages.md)은 build가 만든다
+const docs = ['README.md', 'docs/design.md', 'docs/features.md', 'docs/addresses.md', 'docs/data.md'], doc = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+// 앞부분만 읽는 사람도 많다. 처음 온 사람이 찾는 것은 앞에 두고, 자세한 표는 docs/에 둔다
+test('README는 짧고, API 경로와 실행 방법, 갱신, 화면 크기, 빈 결과 안내가 앞에 있다', () => {
+  const md = doc('README.md'), at = x => { const i = md.indexOf(x); assert.ok(i >= 0, x); return i + x.length; }, bytes = i => Buffer.byteLength(md.slice(0, i));
+  assert.ok(md.length <= 5000, `README ${md.length}자`);
+  for (const x of ['GET /api/v2/runs', 'GET /api/v2/questions/realestate-best-general/results?week=', 'GET /api/v2/questions/realestate-best-general/history?weeks=10', 'npm run build', 'npm run serve', 'npm test']) assert.ok(at(x) <= 2000, `${x}: ${at(x)}자째`);
+  for (const x of ['.github/workflows/weekly.yml', 'GENRANK_API_KEY', '@media (max-width:359px)', '@media (min-width:1000px)', '이번 주에는 추천한 동네가 없어요', '연결이 느려요']) assert.ok(at(x) <= 3500 && bytes(at(x)) <= 7000, `${x}: ${at(x)}자째`);
+  for (const f of docs.slice(1).concat('docs/pages.md')) assert.ok(md.includes(`](${f})`), f);
+});
+test('문서에 적은 우리 주소와 그림, 파일이 실제로 있다', () => {
+  for (const f of docs) for (const [, u] of doc(f).matchAll(/(?:src="|\]\()(?!https?:|#)([^")#]+)/g)) assert.ok(existsSync(new URL(u, new URL('../' + f, import.meta.url))), `${f}: ${u}`);
+  for (const f of docs) for (const [, u] of doc(f).matchAll(/`((?:src|scripts|test|data|count|docs|\.github)\/[\w./-]+)`/g)) assert.ok(existsSync(new URL('../' + u, import.meta.url)), `${f}: ${u}`);
+  const md = docs.map(doc).join('\n'), ours = [...md.matchAll(/https:\/\/serenwoon\.github\.io\/commute-train\/([\w./-]*)/g)].map(m => m[1]), pics = [...md.matchAll(/src="([^"]+)/g)].map(m => m[1]);
   assert.ok(ours.length >= 6 && pics.length >= 3, `주소 ${ours.length}, 그림 ${pics.length}`);
   // 답변을 쉬는 AI가 생기면 그 AI의 쪽은 없어질 수 있다
-  for (const u of ours) if (!u.startsWith('ai/')) assert.ok(existsSync(join(out, u.endsWith('/') || !u ? u + 'index.html' : u)), u); for (const p of pics) assert.ok(existsSync(new URL('../' + p, import.meta.url)), p);
+  for (const u of ours) if (!u.startsWith('ai/')) assert.ok(existsSync(join(out, u.endsWith('/') || !u ? u + 'index.html' : u)), u);
 });
 test('회사 쪽마다 그 회사를 넣은 질문이 첫 HTML에 있고, 원래 질문은 GenRank로 이어진다', () => {
   for (const b of data.offices) { const h = html(`to/${data.slug[b]}/index.html`), t = body(h).replace(/\s+/g, ' '), yk = b.endsWith('역') ? b : b + '역'; assert.ok(t.includes(`아침 8시에 지하철을 타고 ${yk}으로 출근하는`), b); assert.ok(t.includes(data.question.text), b); assert.ok(h.slice(h.indexOf('id="ask"')).includes('https://www.genrank.com/ko-kr/q/' + data.question.slug), b); }
@@ -107,12 +119,15 @@ test('추천 단어는 카드 만들기 단추와 같은 판에 있다', () => {
   assert.match(shelf.slice(0, shelf.indexOf('id="xok"')), /id="xhints"[\s\S]*id="xsave"/);
 });
 // 날짜와 개수는 주마다 바뀌므로 숫자는 같다고 보고, 문구가 실제 쪽과 코드에 있는지만 본다
-test('README의 제목, 설명, 화면 규칙, 안내 문구, 갱신 일정이 실제와 같다', () => {
-  const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), md = read('README.md'), num = t => t.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\d+(\.\d+)?/g, '0'), rows = [...md.matchAll(/^\| [^|]+ \| \d+ \| https:\/\/serenwoon\.github\.io\/commute-train\/(\S*) \| ([^|]+) \| ([^|]+) \| \[[^\]]+\]\(\S+\/commute-train\/(\S+)\) \|$/gm)];
+test('문서의 제목, 설명, 화면 규칙, 안내 문구, 갱신 일정이 실제와 같다', () => {
+  const read = doc, md = docs.map(doc).join('\n'), num = t => t.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\d+(\.\d+)?/g, '0'), rows = [...md.matchAll(/^\| [^|]+ \| \d+ \| https:\/\/serenwoon\.github\.io\/commute-train\/(\S*) \| ([^|]+) \| ([^|]+) \| \[[^\]]+\]\(\S+\/commute-train\/(\S+)\) \|$/gm)];
   assert.equal(rows.length, 10);
   for (const [, u, title, , og] of rows) if (existsSync(join(out, u))) { const h = html(u + 'index.html'); assert.equal(num(h.match(/og:title" content="([^"]+)"/)[1]), num(title), u); assert.ok(existsSync(join(out, og)), og); }
+  const few = [...doc('README.md').matchAll(/^\| \[[^\]]+\]\(https:\/\/serenwoon\.github\.io\/commute-train\/(\S*)\) \| ([^|]+) \|$/gm)]; assert.equal(few.length, 4);
+  for (const [, u, title] of few) assert.equal(num(html(u + 'index.html').match(/og:title" content="([^"]+)"/)[1]), num(title), u);
   const css = read('src/style.css'), media = [...md.matchAll(/`(@media [^`]+)`/g)].map(m => m[1]); assert.ok(media.length >= 5); for (const m of media) assert.ok(css.includes(m), m);
-  const src = ['src/app.js', 'src/words.js', 'scripts/build.mjs'].map(read).join('\n'), box = md.slice(md.indexOf('### 자료가 없거나 늦을 때')), says = [...box.slice(0, box.indexOf('\n## ')).matchAll(/^\| [^|]+ \| ([^|]+) \|$/gm)].map(m => m[1]).filter(x => x !== '문구'); assert.equal(says.length, 6); for (const x of says) assert.ok(src.includes(x), x);
+  const src = ['src/app.js', 'src/words.js', 'scripts/build.mjs'].map(read).join('\n'), box = md.slice(md.indexOf('## 자료가 없거나 늦을 때')), says = [...box.slice(0, box.indexOf('\n## ')).matchAll(/^\| [^|]+ \| ([^|]+) \|$/gm)].map(m => m[1]).filter(x => x !== '문구'); assert.equal(says.length, 6); for (const x of says) assert.ok(src.includes(x), x);
+  const short = [...doc('README.md').matchAll(/「([^」]+요)[.」]/g)].map(m => m[1]); assert.ok(short.length >= 4); for (const x of short) assert.ok(src.includes(x), x);
   const yml = read('.github/workflows/weekly.yml'); for (const [, c] of md.matchAll(/cron: '([^']+)'/g)) assert.ok(yml.includes(`cron: '${c}'`), c);
 });
 test('게임 코드가 찾는 자리가 화면 틀에 모두 있다', () => {
@@ -179,4 +194,16 @@ test('저장소의 쪽 목록이 실제로 만든 쪽과 같다', () => {
   assert.deepEqual(rows.map(r => r[2].replace(origin + base, '') + 'index.html').sort(), pages.map(([f]) => f).filter(f => f !== '404.html').sort(), '목록이 옛것이면 node scripts/build.mjs를 먼저 돌린다');
   for (const [, , u, t] of rows) assert.equal(num(t), num(html(u.replace(origin + base, '') + 'index.html').match(/og:title" content="([^"]+)"/)[1].replace(/&#(\d+);/g, (_, c) => String.fromCharCode(c))), u);
   assert.match(readFileSync(new URL('../.github/workflows/weekly.yml', import.meta.url), 'utf8'), /git add data\/genrank docs\/pages\.md/);
+});
+// 표에 나온 동네마다 그 말이 나온 GenRank 쪽으로 바로 갈 수 있어야 한다
+test('AI 비교표의 동네마다, 몇 주 연속 추천된 동네에도 GenRank 링크가 있다', () => {
+  const E = 'https://www.genrank.com/ko-kr/e/'; let seen = 0;
+  for (const [f, h] of pages) for (const [t] of h.matchAll(/<table class="num"><thead><tr><th scope="col">AI<\/th>[\s\S]*?<\/table>/g)) for (const [, td] of t.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)) {
+    if (/첫 번째 추천과 같아요|회사 동네만/.test(td)) continue; seen++;
+    if (/추천한 동네가 없어요/.test(td)) { assert.match(td, /genrank\.com\/ko-kr\/q\//, f); continue; }
+    const st = td.match(/<a href="[^"]*\/from\/[^"]+">([^<]+)<\/a>/)?.[1]; assert.ok(st, f + td); assert.ok(td.includes(`href="${E}`) && ents(td).has(entOf(st)), `${f}: ${st}`);
+  }
+  assert.ok(seen > 20, String(seen));
+  const long = html('index.html').match(/<p>[^\n]*?주 연속 AI 추천 동네예요[\s\S]*?<\/p>/); if (long) assert.ok(long[0].includes(E), long[0].slice(0, 200));
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8'), part = app.slice(app.indexOf('function aiPart'), app.indexOf("$('aitable').onclick")); assert.match(part, /genA\(p\.st/);
 });

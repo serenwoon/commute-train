@@ -8,7 +8,7 @@
     <div id="via" hidden></div>
     <button type="button" id="ride" disabled>지하철 불러오는 중</button>
     <div id="fail" role="alert" hidden><p></p><button type="button">다시 시도</button></div>
-    <div class="opt"><span id="fresh">매주 월요일 새 문제!</span><button type="button" id="alt" disabled hidden>한 문제만 풀기</button><button type="button" id="back5" hidden>5일 출근 도전</button><a href="#more">데이터만 보기</a></div>
+    <div class="opt"><span id="fresh">매주 월요일 새 문제!</span><button type="button" id="alt" disabled hidden>한 문제만 풀기</button><button type="button" id="back5" hidden>5일 출근 도전</button><button type="button" id="vgo">보러 갈 방 비교</button><a href="#more">데이터만 보기</a></div>
     <p class="small src" id="src">출처: <a href="{{q}}">GenRank.com</a>, <span id="wk">{{week}}</span> 측정<span id="old"></span></p>
   </section>
 
@@ -24,6 +24,19 @@
     <input id="q" type="text" placeholder="역 이름 검색" aria-label="역 이름" autocomplete="off" enterkeyhint="search">
     <div id="tabs"></div>
     <div id="list"></div>
+  </section>
+
+  <section class="sheet full" id="visit" aria-labelledby="vtitle" hidden>
+    <div class="bar"><h2 id="vtitle">보러 갈 방</h2><button type="button" class="plain" id="vclose">닫기</button></div>
+    <p id="vline" role="status"></p>
+    <ul id="vlist"></ul>
+    <form id="vform" novalidate>
+      <h3>방 추가하기</h3>
+      <div class="vrow"><button type="button" id="vst" aria-haspopup="dialog"></button><label for="vwon"><small>월세(만 원)</small><input id="vwon" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="55"></label></div>
+      <p class="small" id="vtold" role="alert"></p>
+      <button type="submit" class="big" id="vadd">추가하기</button>
+    </form>
+    <p class="small">숫자는 아침 8시 혼잡 시간이에요. 정원을 넘긴 칸에 타고 있는 시간을 뜻해요. 월세 중간값은 16~24㎡ 방을 보증금 1,000만 원 기준으로 맞춘 값이에요. 적은 방은 이 브라우저에만 저장하고 보내지 않아요.</p>
   </section>
 
   <section class="sheet full" id="choose" aria-labelledby="ctitle" hidden>
@@ -86,7 +99,7 @@
     <div id="office" hidden><h3 id="otitle"></h3><div id="offres"></div></div>
     <div id="wkmore" hidden><h3>내 기록</h3><dl class="log" id="wlog"></dl>
     <p id="wnext"></p>
-    <div class="todo"><button type="button" id="wcal"></button><button type="button" id="mywork">다른 회사로 도전하기</button><button type="button" id="one3">한 문제만 풀기</button><button type="button" id="whome">홈으로</button></div>
+    <div class="todo"><button type="button" id="wcal"></button><button type="button" id="vgo5">보러 갈 방 비교하기</button><button type="button" id="mywork">다른 회사로 도전하기</button><button type="button" id="one3">한 문제만 풀기</button><button type="button" id="whome">홈으로</button></div>
     <p class="small" id="wcaltold" role="status"></p>
     <p class="small" id="wsrc"></p></div>
     <div id="oneway">
@@ -98,7 +111,7 @@
     <p class="small" id="rnote"></p></div>
     <h3>계약 전 할 일</h3>
     <p id="todoline"></p>
-    <div class="todo"><button type="button" id="ics"></button><button type="button" id="send">친구에게 공유하기</button><a id="page" hidden></a></div>
+    <div class="todo"><button type="button" id="ics"></button><button type="button" id="vkeep">보러 갈 방에 추가</button><button type="button" id="send">친구에게 공유하기</button><a id="page" hidden></a></div>
     <p class="small" id="told" role="status"></p>
     <div id="said"></div>
     <h3 id="atitle"></h3>

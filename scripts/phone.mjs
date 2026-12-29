@@ -50,6 +50,13 @@ async function size([width, height]) {
   await until('!!window.__ride&&!document.getElementById("ride").disabled');
   await see('첫 화면');
   await tap('#pw'); await zz(200); await see('역 고르기'); await tap('#fclose');
+  await tap('#vgo'); await shown('visit'); await zz(150); await see('보러 갈 방, 빈 목록');
+  for (const [st, won] of [['봉천', 55], ['구로디지털단지', 48], ['구의', 70]]) {
+    await tap('#vst'); await shown('find'); await t.run(`q.value=${JSON.stringify(st)};q.dispatchEvent(new Event('input'))`); await tap('#list button');
+    await shown('visit'); await t.run(`vwon.value='${won}'`); await tap('#vadd');
+  }
+  await until("document.querySelectorAll('#vlist li').length===3"); await zz(150); await see('보러 갈 방 세 곳');
+  await tap('#vclose'); await shown('start'); await zz(150); await see('방을 적은 뒤 첫 화면');
   await tap('#ride'); await shown('choose'); await zz(300); await see('방 고르기');
   await tap('#cshake'); await shown('shake'); await zz(300); await see('흔들기 찬스'); await tap('#skip');
   for (let d = 0; d < 5; d++) {
@@ -63,6 +70,7 @@ async function size([width, height]) {
     await tap('#dnext');
   }
   await shown('end'); await zz(400); await see('5일 결과');
+  await tap('#vgo5'); await shown('visit'); await until("document.querySelectorAll('#vlist li').length===3"); await tap('#vclose'); await shown('end');
   await tap('#fixgo'); await shown('fix'); await zz(200); await see('단어 바꾸기'); await tap('#xhints button'); await tap('#xsave');
   await shown('end'); await zz(600); await see('카드를 만든 뒤 결과');
   for (const p of PAGES) { await go(p); await see('/' + p); }
