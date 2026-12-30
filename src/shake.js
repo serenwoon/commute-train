@@ -47,6 +47,22 @@ function shaker() {
     },
   };
 }
+// 열차를 미는 손. 마우스는 열차 위에서 움직이기만 해도 되고, 손가락은 대고 있는 동안만 센다
+function swing() {
+  let at = null;
+  return {
+    held: false,
+    down(x) { at = x; this.held = true; },
+    up() { at = null; this.held = false; },
+    leave() { if (!this.held) at = null; },
+    move(type, x) {
+      if (type !== 'mouse' && !this.held) return 0;
+      const d = at === null ? 0 : x - at;
+      at = x;
+      return Math.abs(d) > 1 ? d / 9 : 0;
+    },
+  };
+}
 // 쏠리는 힘. 옆 사람과 붙어 있을수록 서로 받쳐 주어 덜 움직인다. M: 1m의 화면 길이, R: 사람 반지름
 function pushCrowd(crowd, push, dt, M, R) {
   const near = (R * 2.25) ** 2, force = Math.max(-1, Math.min(1, push)) * M * 7.4 * dt;

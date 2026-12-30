@@ -44,10 +44,11 @@ const writeOut = (p, t) => {
   mkdirSync(dirname(u.pathname), { recursive: true });
   writeFileSync(u, t);
 };
-const app = read('src/app.js').replace('/*WORDS*/', () => read('src/words.js') + read('src/map.js')).replace('/*NETJS*/', () => read('src/net.js')).replace('/*CORE*/', () => read('src/core.js')).replace('/*PICK*/', () => read('src/pick.js')).replace('/*WEEK5*/', () => read('src/week5.js')).replace('/*VISIT*/', () => read('src/visit.js')).replace('/*FIVE*/', () => read('src/five.js')).replace('/*SHAKE*/', () => read('src/shake.js')).replace('/*TRAIL*/', () => read('src/trail.js')).replace('/*CAR*/', () => read('src/car.js')).replace('/*CARD*/', () => read('src/card.js')), css = read('src/style.css'), net = read('data/net.json');
+const app = read('src/app.js').replace('/*WORDS*/', () => read('src/words.js') + read('src/map.js')).replace('/*NETJS*/', () => read('src/net.js')).replace('/*CORE*/', () => read('src/core.js')).replace('/*PICK*/', () => read('src/pick.js')).replace('/*WEEK5*/', () => read('src/week5.js')).replace('/*VISIT*/', () => read('src/visit.js')).replace('/*FIVE*/', () => read('src/five.js')).replace('/*SHAKE*/', () => read('src/shake.js') + read('src/hello.js')).replace('/*TRAIL*/', () => read('src/trail.js')).replace('/*CAR*/', () => read('src/car.js')).replace('/*CARD*/', () => read('src/card.js')), css = read('src/style.css'), net = read('data/net.json');
 // 회사마다 이번 주 5일 문제. 화면은 같은 코드로 직접 만들고, 여기서는 첫 HTML에 적을 예산과 제한만 쓴다
 const FIVES = Object.fromEntries(OFFICES.map(b => [b, weekOf(S.ais, b, (a, c) => trip(a, c).over, linesAt, st => NET.st[ID.get(st)][2] || [], S.week, (a, c) => trip(a, c).peak)])), BLIND = 'AI 추천만 보고 가장 덜 붐비는 방을 맞혀 보세요! 방을 고르면 아침 8시 열차가 출발해요.', leadTo = b => FIVES[b] ? W.pitch5(FIVES[b]) : BLIND, ruleTo = b => FIVES[b] ? W.how5(FIVES[b]) : '';
-const week = JSON.stringify({ week: S.week, question: S.question, weeks: S.weeks.length, total: S.total, ais: S.ais.map(a => ({ ...a, src: { ...cntSrc(a.src), sites: a.src.sites.filter(x => !manyHands(x)) } })), src: WEEKSRC, long: LONG, top: S.top.map(({ st, n }) => ({ st, n })), by: Object.fromEntries(Object.entries(BY).map(([k, v]) => [k, { n: v.n, crowd: v.crowd, slug: v.slug, said: v.said.slice(0, 1) }])), fresh: S.fresh, offices: OFFICES, page: PLACES, slug: SLUG });
+const HI = new Function(read('src/week5.js') + read('src/shake.js') + read('src/hello.js') + ';return { helloPair, helloHead, yearGap, YEAR };')(), hello = HI.helloPair(S.all, '강남', trip, st => ID.has(st) && rent(st)?.[1]);
+const week = JSON.stringify({ hello, week: S.week, question: S.question, weeks: S.weeks.length, total: S.total, ais: S.ais.map(a => ({ ...a, src: { ...cntSrc(a.src), sites: a.src.sites.filter(x => !manyHands(x)) } })), src: WEEKSRC, long: LONG, top: S.top.map(({ st, n }) => ({ st, n })), by: Object.fromEntries(Object.entries(BY).map(([k, v]) => [k, { n: v.n, crowd: v.crowd, slug: v.slug, said: v.said.slice(0, 1) }])), fresh: S.fresh, offices: OFFICES, page: PLACES, slug: SLUG });
 const VER = createHash('sha256').update(app + css + net + week).digest('hex').slice(0, 10);
 writeOut('assets/app.js', app);
 writeOut('assets/style.css', css);
@@ -62,7 +63,7 @@ const FOOT = `<footer><p>동네 추천은 <a href="${Q}">GenRank.com</a>이 측�
 function page({ path, title, desc, og, crumbs, preset, own, h1, lead, rule = '', body }) {
   // 짝 그림이 없으면 동네 그림을, 그것도 없으면 첫 쪽 그림을 쓴다
   const url = SITE.origin + BASE + path, img = SITE.origin + BASE + ([og, preset && `og/from-${SLUG[preset[0]]}.jpg`].find(f => f && existsSync(at('public/' + f))) || (path.startsWith('week/') ? 'og/week.jpg' : 'og/home.jpg'));
-  const top = preset ? game.replace(/\{\{(\w+)\}\}/g, (_, k) => ({ from: preset[0], to: preset[1], h1, lead, rule, q: Q, week: when, base: BASE })[k]).replace('id="game"', `id="game"${path ? ' data-preset="1"' : ''}${own ? ' data-own="1"' : ''}`).replace('class="pick one"', own ? 'class="pick"' : 'class="pick one"').replace('aria-haspopup="dialog" hidden', own ? 'aria-haspopup="dialog"' : 'aria-haspopup="dialog" hidden') : '';
+  const top = preset ? game.replace(/\{\{(\w+)\}\}/g, (_, k) => ({ hello: !path && hello ? ' data-hi' : '', from: preset[0], to: preset[1], h1, lead, rule, q: Q, week: when, base: BASE })[k]).replace('id="game"', `id="game"${path ? ' data-preset="1"' : ''}${own ? ' data-own="1"' : ''}`).replace('class="pick one"', own ? 'class="pick"' : 'class="pick one"').replace('aria-haspopup="dialog" hidden', own ? 'aria-haspopup="dialog"' : 'aria-haspopup="dialog" hidden') : '';
   if (path !== '404.html') { urls.push(url); listed.push({ path, title, desc, image: img }); }
   writeOut(path.endsWith('.html') ? path : path + 'index.html', `<!DOCTYPE html>
 <html lang="ko" data-og="${og}" data-base="${BASE}" data-v="${VER}" data-line="2">
@@ -134,10 +135,16 @@ const longFact = (() => {
 })();
 const SMALL = `<p class="small">혼잡 시간은 정원을 넘긴 칸에 타고 있는 시간이고, 월세는 16~24㎡ 방의 중간값이에요. 탑승 인원은 평일 30분 평균 혼잡도에 한 칸 정원(1~8호선 160명, 9호선 154명)을 곱한 값이에요. <a href="${BASE}how/">계산 방법과 출처</a></p>`;
 
+// 첫 장면에서 흔들어 본 두 동네의 숫자
+const helloFact = hello ? (() => {
+  const p = hello, x = trip(p.hard, '강남'), y = trip(p.easy, '강남'), row = (st, t) => `<tr><th scope="row"><a href="${urlPair(st, '강남')}">${st}</a><small>${gen(st, 'GenRank.com')}</small></th><td>${rent(st)[1]}만</td><td>${Math.round(t.ride)}분</td><td>${most(t)}명</td>${over(t.over)}</tr>`;
+  return `<h2>${HI.helloHead(p)}</h2><p>${day2(p.week)}에 측정한 ${esc(p.ai)}의 <a href="${Q}">같은 답변</a>에 ${p.hard}${W.batchim(p.hard) ? '과' : '와'} ${p.easy}${W.batchim(p.easy) ? '이' : '가'} 함께 나왔어요. 월세 중간값은 ${p.save ? `${W.josa(p.easy, '이', '가')} ${p.save}만 원 싸요` : `똑같이 ${p.won[0]}만 원이에요`}. 그런데 아침 8시에 강남까지 가면 정원을 넘긴 칸에 타는 시간이 ${W.josa(p.hard, '은', '는')} ${mins(x.over)}, ${W.josa(p.easy, '은', '는')} ${mins(y.over)}이에요. 1년에 ${HI.YEAR}일 출근하면 ${HI.yearGap(p.gap)}시간 차이가 나요. GenRank.com 답변과 공공데이터로 이 사이트가 따로 계산한 값이에요.</p><div class="wide"><table class="num"><thead><tr><th scope="col">집에서 가까운 역</th><th scope="col">월세</th><th scope="col">열차</th><th scope="col">가장 붐빌 때</th><th scope="col">혼잡 시간</th></tr></thead><tbody>${row(p.hard, x)}${row(p.easy, y)}</tbody></table></div>`;
+})() : '';
+
 /* 1. 첫 쪽 */
 page({ ...META.home({ site: SITE.name, stations: NET.st.filter(s => s.length > 1).length }), preset: [TOP[0].st, '강남'],
   h1: '자취방 계약 전에 출근부터', lead: leadTo('강남'), rule: ruleTo('강남'),
-  body: `<h2>${crowdHead}</h2><p>${crowdFact}</p><p><a href="${BASE}week/">이번 주 AI 답변 모두 보기</a></p>
+  body: `${helloFact}<h2>${crowdHead}</h2><p>${crowdFact}</p><p><a href="${BASE}week/">이번 주 AI 답변 모두 보기</a></p>
 ${srcFact ? `<h2>AI는 무엇을 보고 추천했을까요?</h2>${srcFact}${longFact}<p class="small">${TITLES}</p>` : ''}
 <h2>같은 답변도 회사에 따라 결과가 달라요</h2><p>${gapFact}</p>
 <h2>강남으로 출근한다면 어느 AI의 추천이 좋을까요?</h2>${aiTable('강남')}

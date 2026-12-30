@@ -1,20 +1,22 @@
 <main id="game" data-way="look" data-from="{{from}}" data-to="{{to}}">
-  <section class="sheet" id="start">
+  <section class="sheet" id="start"{{hello}}>
     <h1>{{h1}}</h1>
     <p id="lead">{{lead}}</p>
     <p id="rule">{{rule}}</p>
+    <div id="hpick" role="group" aria-label="흔들어 볼 열차"></div>
     <div id="wkbox" hidden><ol class="tiles" id="wtiles"><li><b>월</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>화</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>수</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>목</b><span>&nbsp;</span><small>&nbsp;</small></li><li><b>금</b><span>&nbsp;</span><small>&nbsp;</small></li></ol><div class="left" id="wgauge"><p><small>월세</small> <b></b> <span>남음</span></p><p><small>혼잡 시간</small> <b></b> <span>남음</span></p></div></div>
+    <button type="button" id="seen" hidden></button>
     <div class="pick one" id="ends"><button type="button" id="ph" aria-haspopup="dialog" hidden><small>집에서 가까운 역</small>{{from}}</button><button type="button" id="pw" aria-haspopup="dialog"><small>내 회사에서 가까운 역</small>{{to}}</button></div>
     <div id="via" hidden></div>
     <button type="button" id="ride" disabled>지하철 불러오는 중</button>
     <div id="fail" role="alert" hidden><p></p><button type="button">다시 시도</button></div>
-    <div class="opt"><span id="fresh">매주 월요일 새 문제!</span><button type="button" id="alt" disabled hidden>한 문제만 풀기</button><button type="button" id="back5" hidden>5일 출근 도전</button><button type="button" id="vgo">보러 갈 방 비교</button><a href="#more">데이터만 보기</a></div>
-    <p class="small src" id="src">출처: <a href="{{q}}">GenRank.com</a>, <span id="wk">{{week}}</span> 측정<span id="old"></span></p>
+    <div class="opt"><button type="button" id="hskip">건너뛰고 시작하기</button><span id="fresh">매주 월요일 새 문제!</span><button type="button" id="alt" disabled hidden>한 문제만 풀기</button><button type="button" id="back5" hidden>5일 출근 도전</button><button type="button" id="vgo">보러 갈 방 비교</button><a href="#more">데이터만 보기</a></div>
+    <p class="small src" id="src">출처: <a href="{{q}}">GenRank.com</a>, <span id="wk">{{week}}</span> 측정<span id="old"></span><span id="hnote"></span></p>
   </section>
 
   <div id="sign"><b id="from">{{from}}</b><div id="track"><span id="dot" class="ln"></span></div><b id="to">{{to}}</b></div>
   <div id="meter" class="wait"><span id="count">0명</span><span id="cap">탑승 인원 (정원 <i id="capn">160</i>명)</span><button id="skip" type="button" hidden>건너뛰기</button></div>
-  <div id="stage"><canvas id="car" role="img" aria-label="위에서 내려다본 지하철 문 앞. 노란 패딩을 입고 휴대폰을 든 사람이 나예요."></canvas><div id="toast" role="status"></div></div>
+  <div id="stage"><canvas id="car" role="img" aria-label="위에서 내려다본 지하철 문 앞. 노란 패딩을 입고 휴대폰을 든 사람이 나예요."></canvas><div id="toast" role="status"></div><div id="call" role="status" hidden><b></b><span></span></div></div>
   <div id="talk"><p id="tq"></p><p id="tby"></p><div class="quota" id="tquota" hidden><i></i><b></b><span></span></div></div>
   <div id="arm"><span id="armtxt">체력</span><div id="bar"><div id="fill"></div></div><div id="lives" role="img" aria-label="남은 기회"><i></i><i></i><i></i></div></div>
   <div id="pads"><div class="pad" id="pl">왼손 엄지</div><button type="button" id="like" aria-label="이 방 찜하기"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21C12 21 3.6 15.6 1.8 11 .4 7.2 2.6 3.6 6.2 3.4 8.6 3.2 10.8 4.6 12 6.8 13.2 4.6 15.4 3.2 17.8 3.4 21.4 3.6 23.6 7.2 22.2 11 20.4 15.6 12 21 12 21Z"/></svg><svg viewBox="0 0 24 24"><path d="M12 21C12 21 3.6 15.6 1.8 11 .4 7.2 2.6 3.6 6.2 3.4 8.6 3.2 10.8 4.6 12 6.8 13.2 4.6 15.4 3.2 17.8 3.4 21.4 3.6 23.6 7.2 22.2 11 20.4 15.6 12 21 12 21Z"/></svg></i><span id="liked">찜 0/3</span></button><div class="pad" id="pr">오른손 엄지</div></div>

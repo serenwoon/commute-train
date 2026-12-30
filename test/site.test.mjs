@@ -97,10 +97,14 @@ const docs = ['README.md', 'docs/design.md', 'docs/features.md', 'docs/addresses
 // 앞부분만 읽는 사람도 많다. 처음 온 사람이 찾는 것은 앞에 두고, 자세한 표는 docs/에 둔다
 test('README는 짧고, API 경로와 실행 방법, 갱신, 화면 크기, 빈 결과 안내가 앞에 있다', () => {
   const md = doc('README.md'), at = x => { const i = md.indexOf(x); assert.ok(i >= 0, x); return i + x.length; }, bytes = i => Buffer.byteLength(md.slice(0, i));
-  assert.ok(md.length <= 5000, `README ${md.length}자`);
+  assert.ok(md.length <= 4300, `README ${md.length}자`);
   for (const x of ['GET /api/v2/runs', 'GET /api/v2/questions/realestate-best-general/results?week=', 'GET /api/v2/questions/realestate-best-general/history?weeks=10', 'npm run build', 'npm run serve', 'npm test']) assert.ok(at(x) <= 2000, `${x}: ${at(x)}자째`);
-  for (const x of ['.github/workflows/weekly.yml', 'GENRANK_API_KEY', '@media (max-width:359px)', '@media (min-width:1000px)', '이번 주에는 추천한 동네가 없어요', '연결이 느려요']) assert.ok(at(x) <= 3500 && bytes(at(x)) <= 7000, `${x}: ${at(x)}자째`);
+  for (const x of ['.github/workflows/weekly.yml', 'GENRANK_API_KEY', '@media (max-width:359px)', '@media (min-width:1000px)', '이번 주에는 추천한 동네가 없어요', '연결이 느려요', '## 화면을 이렇게 만들었습니다', 'docs/8-sizes.jpg']) assert.ok(at(x) <= 3500 && bytes(at(x)) <= 7000, `${x}: ${at(x)}자째`);
   for (const f of docs.slice(1).concat('docs/pages.md')) assert.ok(md.includes(`](${f})`), f);
+});
+test('README에 적은 색과 글꼴이 실제 모양 파일에 있다', () => {
+  const md = doc('README.md'), css = doc('src/style.css'), box = md.slice(md.indexOf('## 화면을 이렇게'), md.indexOf('## 결과가 없거나')), hex = [...box.matchAll(/#[0-9a-f]{6}/g)].map(m => m[0]);
+  assert.ok(hex.length >= 2); for (const x of [...hex, 'Black Han Sans', 'Gothic A1']) assert.ok(box.includes(x) && css.includes(x), x);
 });
 test('문서에 적은 우리 주소와 그림, 파일이 실제로 있다', () => {
   for (const f of docs) for (const [, u] of doc(f).matchAll(/(?:src="|\]\()(?!https?:|#)([^")#]+)/g)) assert.ok(existsSync(new URL(u, new URL('../' + f, import.meta.url))), `${f}: ${u}`);
@@ -146,8 +150,16 @@ test('첫 화면이 화면 틀의 맨 앞에 있고, 규칙은 한 줄이다', (
   assert.match(app, /'월세와 AI 추천을 보고 고르세요! 정원을 넘긴 칸에 타면 혼잡 시간이 쌓여요\.'/); assert.match(app, /\$\('cnote'\)\.textContent = \(picks5\.length \? '혼잡 시간은 정원을 넘긴 칸에 타고 있는 시간이에요/); // 월요일에는 위에서 알려 주고, 화요일부터는 아래에 둔다
 });
 // 읽고 나서 남에게 말할 수 있는 사실을 분모와 함께 맨 앞에 둔다. 개수는 주마다 바뀐다
-test('첫 쪽 자료는 답변 몇 개 중 몇 개인지로 시작하고, GenRank로 이어진다', () => {
-  const more = html('index.html').split('id="more"')[1], h2 = more.match(/<h2[^>]*>([\s\S]*?)<\/h2>\s*<p>([\s\S]*?)<\/p>/);
+test('첫 쪽 자료는 첫 장면에서 흔들어 본 두 동네로 시작하고, 숫자마다 근거로 이어진다', () => {
+  const W = JSON.parse(readFileSync(join(out, 'data/week.json'), 'utf8')).hello, h = html('index.html'), more = h.split('id="more"')[1], first = more.slice(more.indexOf('<h2'), more.indexOf('<h2', more.indexOf('<h2') + 3));
+  // 조건에 맞는 두 동네가 없는 주에는 첫 장면도, 이 자료도 없다
+  assert.equal(/<section[^>]*id="start"[^>]* data-hi/.test(h), !!W); assert.doesNotMatch(html('to/gangnam/index.html'), /id="start"[^>]* data-hi/);
+  if (!W) return;
+  assert.match(first, /<h2>월세는 [^<]*정원 넘긴 열차는 1년에 \d+시간 차이<\/h2>/); assert.match(first, /https:\/\/www\.genrank\.com\/ko-kr\/q\//); assert.match(first, /이 사이트가 따로 계산한 값/);
+  for (const st of [W.hard, W.easy]) assert.ok(first.includes(`>${st}</a>`), st); assert.ok(first.includes(W.ai));
+});
+test('그다음 자료는 답변 몇 개 중 몇 개인지를 말하고, GenRank로 이어진다', () => {
+  const more = html('index.html').split('id="more"')[1], at = more.search(/<h2[^>]*>AI 답변 \d+개 중/), h2 = more.slice(at).match(/<h2[^>]*>([\s\S]*?)<\/h2>\s*<p>([\s\S]*?)<\/p>/);
   assert.match(h2[1], new RegExp(`답변 ${data.total ?? '\\d+'}개 중`)); assert.match(h2[1], /답변은 \d+개/); assert.match(h2[2], /https:\/\/www\.genrank\.com\/ko-kr\/q\//); assert.match(body(h2[2]), /정원을 넘긴/);
 });
 // 쪽을 모두 적은 목록. scripts/build.mjs가 쪽과 함께 새로 쓰고, 주마다 답과 같이 저장된다

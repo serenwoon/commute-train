@@ -16,7 +16,7 @@ const ruler = () => {
   const under = e => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x), b = rgb(c.backgroundColor); if (c.backgroundImage !== 'none') return null; if (b[3] > .98) return b; if (b[3] > .02) return null; } return [255, 255, 255, 1]; };
   const name = e => (e.textContent || e.placeholder || e.id).trim().slice(0, 14), out = { wide: [], small: [], links: [], tiny: [], pale: [], taps: 0, texts: 0 };
   if (document.scrollingElement.scrollWidth > innerWidth) out.wide.push(`화면 ${document.scrollingElement.scrollWidth - innerWidth}px`);
-  for (const e of document.querySelectorAll('.sheet:not([hidden]) *,#more *')) { const r = e.getBoundingClientRect(); if (vis(e) && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.wide,.top')) out.wide.push(name(e)); }
+  for (const e of document.querySelectorAll('.sheet:not([hidden]) *,#call:not([hidden]) *,#more *')) { const r = e.getBoundingClientRect(); if (vis(e) && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('.wide,.top')) out.wide.push(name(e)); }
   for (const e of document.querySelectorAll('button,a,input')) {
     if (!vis(e) || e.disabled) continue;
     const r = e.getBoundingClientRect(), inside = getComputedStyle(e).display === 'inline';
@@ -48,6 +48,14 @@ async function size([width, height]) {
   const shown = id => until(`!document.getElementById('${id}').hidden`), tap = q => t.run(`document.querySelector(${JSON.stringify(q)}).click()`), go = async p => { await t.send('Page.navigate', { url: ROOT + p }); await until(`location.href===${JSON.stringify(ROOT + p)}&&document.readyState==='complete'&&document.fonts.status==='loaded'`); await zz(150); };
   await go('?debug');
   await until('!!window.__ride&&!document.getElementById("ride").disabled');
+  // 처음 온 사람은 두 열차부터 흔들어 본다. 조건에 맞는 두 동네가 없는 주에는 바로 첫 화면이다
+  const hello = at => t.run(`document.getElementById('start').${at}`);
+  if (await hello("hasAttribute('data-hi')")) {
+    await until("document.getElementById('call').innerText.includes('흔들어 보세요')"); await zz(200); await see('첫 장면');
+    await tap('#ride'); await until("document.querySelectorAll('#hpick strong').length===1"); await see('첫 열차를 흔든 뒤');
+    await tap('#ride'); await until("document.getElementById('start').dataset.hi==='both'"); await zz(200); await see('두 열차를 흔든 뒤');
+    await tap('#ride'); await until("__ride.mode==='title'"); await zz(150);
+  }
   await see('첫 화면');
   await tap('#pw'); await zz(200); await see('역 고르기'); await tap('#fclose');
   await tap('#vgo'); await shown('visit'); await zz(150); await see('보러 갈 방, 빈 목록');
@@ -73,6 +81,10 @@ async function size([width, height]) {
   await tap('#vgo5'); await shown('visit'); await until("document.querySelectorAll('#vlist li').length===3"); await tap('#vclose'); await shown('end');
   await tap('#fixgo'); await shown('fix'); await zz(200); await see('단어 바꾸기'); await tap('#xhints button'); await tap('#xsave');
   await shown('end'); await zz(600); await see('카드를 만든 뒤 결과');
+  // 다시 온 사람은 첫 장면을 건너뛰고 적어 둔 방을 먼저 본다
+  await go('?debug'); await until("!!window.__ride&&!document.getElementById('ride').disabled");
+  if (await hello("hasAttribute('data-hi')") || await t.run("document.getElementById('seen').hidden")) bad.push(`${at} 다시 온 첫 화면이 다릅니다`);
+  await see('다시 온 첫 화면');
   for (const p of PAGES) { await go(p); await see('/' + p); }
   if (t.errors.length) bad.push(`${at} 오류: ${t.errors[0]}`);
 }

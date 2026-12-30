@@ -252,6 +252,32 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--deep);margin:0}
 :is(#choose,#fix) :is(.small,.small a){color:#2a2d30}
 #csub{margin:0;font-size:15px;line-height:1.4;text-wrap:pretty}
 .tip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:11px 0 0}
+/* 첫 장면. 두 열차를 흔들어 보기 전에는 규칙과 회사 칸을 감춘다 */
+#start[data-hi]>:is(#rule,#wkbox,#ends,#via,#seen),#start[data-hi] :is(#alt,#back5,#vgo,#fresh),#start:not([data-hi]) :is(#hpick,#hskip){display:none}
+#start[data-hi] #lead{min-height:3em}
+#start[data-hi=both] .opt{display:none}
+#start[data-hi=both] .src{margin-top:10px}
+#start #lead.shock{font-weight:900;font-size:19px;line-height:1.35;min-height:2.7em}
+#hpick{display:flex;gap:2px;min-height:62px;border:3px solid var(--deep);border-radius:var(--pill);padding:3px;margin-top:12px}
+#hpick button{flex:1 1 0;min-width:0;min-height:50px;padding:2px 4px;border-radius:var(--pill);background:none;line-height:1.25;font-variant-numeric:tabular-nums}
+#hpick b{display:block;font-weight:900;font-size:18px}
+#hpick small{display:block;font-size:14px;white-space:nowrap}
+#hpick [aria-pressed=true]{background:var(--ink);color:#fff}
+#game:has(#start[data-hi]:not([hidden])) #stage{cursor:ew-resize}
+#call{position:absolute;left:12px;right:12px;top:10px;width:fit-content;margin:auto;padding:9px 20px 10px;border-radius:var(--plate);background:var(--night);color:#fff;text-align:center;pointer-events:none}
+#call b{display:block;font:400 clamp(21px,6.4vw,27px)/1.2 var(--big);word-break:keep-all}
+#call span{display:block;margin-top:2px;font-size:14px;line-height:1.35;word-break:keep-all;text-wrap:balance}
+@media (max-height:700px){
+  #call{top:6px;padding:6px 16px 7px}
+  #call b{font-size:20px}
+  #start #lead.shock{font-size:17px}
+  #hpick{min-height:56px;margin-top:8px}
+  #hpick button{min-height:44px}
+}
+#seen{display:block;width:100%;min-height:62px;margin-top:12px;padding:6px 22px;border:3px solid var(--deep);border-radius:var(--pill);background:none;text-align:left;font-weight:900;font-size:18px;line-height:1.25}
+#seen[hidden]{display:none}
+#seen small{display:block;font-weight:500;font-size:13px}
+
 /* 흔들기 찬스 */
 #cshake{flex:none;min-height:44px;padding:2px 17px;border-radius:var(--pill);background:var(--me);font-weight:900;font-size:16px;white-space:nowrap;box-shadow:0 2px 4px rgb(0 0 0/.25)}
 .slip .felt{grid-column:1/-1;justify-self:start;margin-top:8px;padding:2px 11px;border-radius:var(--pill);background:var(--ink);color:#fff;font-size:14px}

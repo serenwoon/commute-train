@@ -8,6 +8,8 @@ async function load1(name) {
   if (!r.ok) throw new Error(name + ' ' + r.status);
   return r.json();
 }
+const been = store.get() || {}, greet = new URLSearchParams(location.search);
+if (!greet.has('hello') && (been.hi || been.to || been.week || (been.visits || []).length || ['from', 'to', 'vs', 't'].some(k => greet.has(k)))) $('start').removeAttribute('data-hi');
 function begin() {
   $('fail').hidden = true; $('ride').hidden = false; $('ride').textContent = '지하철 불러오는 중';
   const slow = setTimeout(() => { $('ride').textContent = '연결이 느려요. 잠시만 기다려 주세요'; }, 4000);
@@ -15,6 +17,7 @@ function begin() {
     clearTimeout(slow);
     if (n.status === 'rejected' || !n.value.st) {
       $('ride').hidden = true;
+      $('start').removeAttribute('data-hi');
       $('fail').hidden = false;
       $('fail').firstElementChild.textContent = navigator.onLine === false ? '인터넷 연결이 끊겼어요. 연결을 확인하고 다시 시도해 주세요.' : '열차 정보를 불러오지 못했어요. 구간별 인원은 아래에서 볼 수 있어요.';
       return;
@@ -150,7 +153,8 @@ function sign() {
 // 뒤로 가기. 역 고르기에서는 그 칸만 닫고, 게임 중에는 하던 것을 멈추고 첫 화면으로 간다. 5일 출근은 저장한 데서 이어진다
 const trail = makeTrail(history, () => {
   if (!$('find').hidden) return closeFind();
-  clearInterval(pulse); removeEventListener('devicemotion', onMove); grip = null; drag = null;
+  if (mode === 'hello') return byeHello();
+  clearInterval(pulse); removeEventListener('devicemotion', onMove); grip = null; palm.up();
   root.classList.remove('riding', 'shaking'); toastT = 0; $('toast').className = ''; $('skip').hidden = $('talk').hidden = true;
   touch.clear(); keys.clear();
   home0();
@@ -368,7 +372,7 @@ const soon = () => {
   return Date.parse(d + 'T09:00:00+09:00') > Date.now() ? d : '';
 }, nextLine = () => soon() ? `다음 문제는 ${day2(soon())} 월요일에 나와요!` : '다음 문제를 준비하고 있어요!';
 let visits = cleanVisits((store.get() || {}).visits, st => ID(st) >= 0);
-const keep5 = () => store.set({ visits, to: nm(dst), log, week: WEEK.week, runs: { week: WEEK.week, of: { ...runs5(), [nm(dst)]: { sig: sig5, picks: picks5, first: first5, deal: deal5, shook: shook5 } } } });
+const keep5 = () => store.set({ hi: 1, visits, to: nm(dst), log, week: WEEK.week, runs: { week: WEEK.week, of: { ...runs5(), [nm(dst)]: { sig: sig5, picks: picks5, first: first5, deal: deal5, shook: shook5 } } } });
 const save5 = () => {
   const t = stateOf(five, picks5);
   deal5 = -1;
@@ -425,14 +429,15 @@ function openDay() {
   slipsOf(l);
 }
 /* 흔들기 찬스. 지붕을 덮은 열차를 흔들면 지붕이 열리고, 붐비는 만큼 사람들이 덜 움직인다 */
-let shown = new Set(), shownAt = '', at5 = 0, grip = null, roof = 1, felt = 0, drag = null, pulse = 0;
+let shown = new Set(), shownAt = '', at5 = 0, grip = null, roof = 1, felt = 0, pulse = 0;
+const palm = swing();
 const feltOf = k => run && shownAt === `${sig5} ${picks5.length}` && shown.has(k) ? `<span class="felt">흔들어 보니 <b>${shakeNow(k).cm}cm</b> 움직였어요</span>` : '';
 const shakeNow = k => shakeOf(tripOf(trio[k].st, five.to, 1).peak), can = k => trio[k].cost <= stateOf(five, picks5).left;
 const nextK = () => [1, 2].map(i => (at5 + i) % 3).find(k => can(k) && !shown.has(k));
 const onMove = e => {
   const x = grip && grip.feel(e);
   if (x === null) return;
-  felt++;
+  felt++; if (mode === 'hello') { if (Math.abs(x) > 1.6) hi.hand = true; if (felt === 1) helloText(); }
   if (Math.abs(x) > 9 && navigator.vibrate) navigator.vibrate(12);
 };
 $('cshake').onclick = async () => {
@@ -474,7 +479,7 @@ function shakeText() {
   const seen = shown.has(at5), v = seen && shakeNow(at5), next = nextK();
   $('spick').innerHTML = trio.map((x, k) => `<button type="button" data-k="${k}" aria-pressed="${k === at5}"${can(k) ? '' : ' disabled'}><b>월 ${x.cost}만</b><small>${can(k) ? shown.has(k) ? `${shakeNow(k).cm}cm` : esc(x.ai) : '예산 부족'}</small></button>`).join('');
   $('stitle').textContent = v ? v.title : '열차를 흔들어 보세요!';
-  $('sline').textContent = v && evenDay() ? `${[0, 1, 2].filter(can).length === 3 ? '세 방' : '두 방'} 모두 반응이 같아서 찬스를 돌려드려요!` : v ? `${movedOf(v)} ${v.line}` : matchMedia('(pointer:coarse)').matches ? '휴대폰을 좌우로 흔들거나 열차를 좌우로 밀면 지붕이 열려요.' : '열차를 좌우로 밀거나 화살표 키를 번갈아 누르면 지붕이 열려요.';
+  $('sline').textContent = v && evenDay() ? `${[0, 1, 2].filter(can).length === 3 ? '세 방' : '두 방'} 모두 반응이 같아서 찬스를 돌려드려요!` : v ? `${movedOf(v)} ${v.line}` : matchMedia('(pointer:coarse)').matches ? '휴대폰을 좌우로 흔들거나 열차를 좌우로 밀면 지붕이 열려요.' : '열차 위에서 마우스를 좌우로 움직이거나 화살표 키를 번갈아 누르면 지붕이 열려요.';
   $('sgo').textContent = !v ? '버튼으로 흔들기' : next === undefined ? '방 고르기' : '다음 방 흔들기';
 }
 function shakeStep(dt) {
@@ -499,14 +504,77 @@ $('sgo').onclick = () => {
   let i = 0; clearInterval(pulse);
   pulse = setInterval(() => { if (!grip || ++i > 6) return clearInterval(pulse); grip.pull(i % 2 ? -1.2 : 1.2); }, 190);
 };
-$('stage').addEventListener('pointerdown', e => { if (mode === 'shake') { drag = e.clientX; try { $('stage').setPointerCapture(e.pointerId); } catch { /* 이미 뗀 손가락 */ } } });
+$('stage').addEventListener('pointerdown', e => { if (grip) { palm.down(e.clientX); try { $('stage').setPointerCapture(e.pointerId); } catch { /* 이미 뗀 손가락 */ } } });
 $('stage').addEventListener('pointermove', e => {
-  if (mode !== 'shake' || drag === null) return;
-  const d = e.clientX - drag; drag = e.clientX;
-  if (Math.abs(d) > 1) grip.pull(d / 9);
+  const v = grip ? palm.move(e.pointerType, e.clientX) : 0;
+  if (!v) return;
+  grip.pull(v);
+  if (hi) { hi.hand = true; hi.hover = !palm.held; }
 });
-for (const n of ['pointerup', 'pointercancel']) $('stage').addEventListener(n, () => { drag = null; });
-addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && mode === 'shake') { grip.pull(d * 1.2); e.preventDefault(); } });
+for (const n of ['pointerup', 'pointercancel']) $('stage').addEventListener(n, () => palm.up());
+$('stage').addEventListener('pointerleave', () => palm.leave());
+addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && grip && !(e.target.closest && e.target.closest('input'))) { grip.pull(d * 1.2); e.preventDefault(); } });
+/* 첫 장면. 처음 온 사람은 규칙을 읽기 전에 두 동네의 열차부터 흔들어 본다 */
+let hi = null;
+const helloOn = () => $('start').hasAttribute('data-hi') && !!WEEK.hello && kindOf() === 'week' && nm(dst) === '강남';
+const HP = () => [WEEK.hello.hard, WEEK.hello.easy], hv = k => shakeOf(tripOf(HP()[k], '강남', 1).peak);
+function hello() {
+  if (mode === 'hello') return;
+  mode = 'hello';
+  hi = { at: 0, seen: [false, false], t: 0, hand: false, hover: false, wait: 0 };
+  $('lead').textContent = lead5();
+  $('ride').disabled = false; $('ride').dataset.to = '';
+  // 움직임이 실제로 들어오는 휴대폰에서만 흔들라고 안내한다. 아이폰은 허락해야 들어오는데, 처음 온 사람에게 허락 창부터 띄우지 않고 손가락으로 밀게 한다
+  felt = 0; addEventListener('devicemotion', onMove);
+  helloRoom(0);
+}
+function helloRoom(k) {
+  clearInterval(pulse); clearTimeout(hi.wait);
+  hi.at = k; hi.t = 0; hi.hover = false; grip = shaker();
+  route = makeRoute(ID(HP()[k]), dst); room1 = roomFor(ID(HP()[k]));
+  busy(true); settle(); lift0(); helloText();
+}
+function helloText() {
+  const k = hi.at, st = HP()[k], v = hi.seen[k] && hv(k), both = hi.seen[0] && hi.seen[1], [b, line] = $('call').children, n = load();
+  $('hpick').innerHTML = HP().map((x, i) => `<button type="button" data-k="${i}" aria-pressed="${i === k}"><b>${x}</b><small>월세 ${WEEK.hello.won[i]}만${hi.seen[i] ? `, <strong>${hv(i).cm}cm</strong>` : ''}</small></button>`).join('');
+  $('call').hidden = false;
+  b.textContent = v ? v.title : `${st} 열차를 흔들어 보세요!`;
+  line.textContent = v ? `${v.k === 2 ? '겨우 ' : ''}${v.cm}cm 움직였어요. 한 칸에 ${n}명!` : !matchMedia('(pointer:coarse)').matches ? '마우스를 열차 위에서 좌우로 움직여 보세요' : felt ? '휴대폰을 좌우로 흔들거나 열차를 밀어 보세요' : '손가락으로 열차를 좌우로 밀어 보세요';
+  $('ride').textContent = both ? '내 회사로 해 보기' : v ? `${HP()[1 - k]} 열차 흔들기` : '버튼으로 흔들기';
+  $('lead').classList.toggle('shock', both); $('start').dataset.hi = both ? 'both' : '';
+  if (both) $('lead').textContent = `${helloHead(WEEK.hello)}!`;
+  $('hnote').textContent = both ? `. 두 동네는 ${WEEK.hello.week === WEEK.week ? '' : day2(WEEK.hello.week) + ' '}${WEEK.hello.ai}의 같은 답변에 나왔어요. 월세는 중간값, cm는 게임 속 숫자예요.` : '';
+  lift0();
+}
+const helloPush = () => { let i = 0; clearInterval(pulse); pulse = setInterval(() => { if (!grip || ++i > 6) return clearInterval(pulse); grip.pull(i % 2 ? -1.2 : 1.2); }, 190); };
+function helloStep(dt) {
+  grip.step(dt);
+  pushCrowd(crowd, grip.push * (calmMotion ? .5 : 1), dt, M, R);
+  const l = crowd.filter(p => p.y > 0 && p.y < H);
+  me.tx = W / 2 + (l.length ? clamp(l.reduce((n, p) => n + p.x - p.x0, 0) / l.length, -M * .5, M * .5) * .8 : 0);
+  // 사람이 꿈쩍하지 않아도 흔든 것이 보이게 열차를 조금 움직인다
+  cv.style.transform = `${liftAt} translateX(${calmMotion ? 0 : (grip.push * 7).toFixed(1)}px)`;
+  // 살살 흔들어도 1초 안에 결과를 보여 준다
+  // 마우스는 열차 위를 그냥 지나갈 수 있으니 왔다 갔다 했을 때부터 센다
+  if (hi.t || grip.turns > (hi.hover ? 1 : 0)) hi.t += dt;
+  if (!hi.seen[hi.at] && (grip.open || hi.t > 1)) { hi.seen[hi.at] = true; helloText(); }
+}
+function helloNext() {
+  if (hi.seen[0] && hi.seen[1]) return byeHello();
+  if (!hi.seen[hi.at]) { hi.hand = hi.hover = false; return helloPush(); }
+  helloRoom(1 - hi.at);
+  // 단추로만 해 온 사람은 둘째 열차도 저절로 흔들어 준다
+  if (!hi.hand) hi.wait = setTimeout(() => mode === 'hello' && helloPush(), 700);
+}
+function byeHello() {
+  clearInterval(pulse); clearTimeout(hi.wait); removeEventListener('devicemotion', onMove);
+  grip = null; palm.up(); cv.style.transform = '';
+  $('start').removeAttribute('data-hi'); $('call').hidden = true; $('hnote').textContent = ''; $('lead').classList.remove('shock');
+  store.set({ ...store.get(), hi: 1 });
+  src = pick($('game').dataset.from); room1 = null; home0();
+}
+$('hskip').onclick = byeHello;
+$('hpick').onclick = e => { const b = e.target.closest('button'); if (b) helloRoom(+b.dataset.k); };
 // 세 방에서 회사까지. 덜 붐비는 방이 위에 온다
 const segOf = (st, to) => { tripOf(st, to, slot); return rides.get(st + '>' + to).seg; };
 const roomsMap = (l, to, me) => mapOf([...l].sort((x, y) => x.over - y.over).map(x => ({ st: x.st, seg: segOf(x.st, to), over: x.over, me: x === me, text: `월 ${x.cost || x.room[3]}만`, note: `열차 ${Math.round(tripOf(x.st, to, slot).ride)}분, ${esc(x.ai)}${x === me ? ', 내 선택' : ''}` })), to, slot);
@@ -876,6 +944,7 @@ function home0() {
 }
 /* 역 고르기 */
 function plan() {
+  if (helloOn()) return hello();
   for (const [id, i, t] of [['ph', src, '집 근처 역'], ['pw', dst, kindOf() === 'own' ? '회사 근처 역' : '내 회사에서 가까운 역']]) {
     $(id).innerHTML = `<small>${t}</small>${nm(i)}`;
     $(id).className = nm(i).length > 6 ? 'sm' : '';
@@ -902,6 +971,11 @@ function plan() {
   $('ride').disabled = same && !blind;
   $('ride').textContent = wk ? stateOf(five, picks5).done ? '월요일부터 다시 도전' : `${DAYS[picks5.length]}요일 출근 시작` : blind ? '게임 시작' : `${nm(src)}에서 ${CLOCK[slot]} 열차 타기`;
   $('alt').hidden = failed || first;
+  // 다시 온 사람에게는 적어 둔 방을 먼저 보여 준다
+  const rows = wk ? visitRows(visits, five.to, (st, to) => tripOf(st, to, 1)) : [];
+  $('seen').hidden = $('vgo').hidden = false;
+  if (rows.length) $('seen').innerHTML = `<small>${rows.length > 1 ? `보러 갈 방 ${rows.length}곳 중 가장 덜 붐비는 곳` : '보러 갈 방 1곳'}</small>${rows[0].st}, 혼잡 시간 ${mins(rows[0].over)}`;
+  $(rows.length ? 'vgo' : 'seen').hidden = true;
   $('fresh').hidden = !first || late;
   $('alt').textContent = going ? '회사 바꾸기' : wk ? '한 문제만 풀기' : blind ? '동네 직접 고르기' : '한 문제만 풀기';
   if (same && blind) { src = WORK.concat([...TOP.keys()]).find(i => i !== dst); }
@@ -912,10 +986,11 @@ function plan() {
   if (W) busy(); lift0();
 }
 // 첫 화면에서는 아래 판에 가리지 않게 그림을 올려, 노란 패딩을 입은 내가 보이게 한다
+let liftAt = '';
 function lift0() {
   const a = $('stage').getBoundingClientRect(), b = $({ day: 'day', shake: 'shake' }[mode] || 'start').getBoundingClientRect();
   // 가로로 돌리면 판이 옆에 오므로 올리지 않는다
-  cv.style.transform = (mode === 'title' || mode === 'day' || mode === 'shake') && b.height && b.top > a.top ? `translateY(${-Math.max(0, Math.round((a.bottom - b.top) / 2))}px)` : '';
+  liftAt = cv.style.transform = (mode === 'title' || mode === 'day' || mode === 'shake' || mode === 'hello') && b.height && b.top > a.top ? `translateY(${-Math.max(0, Math.round((a.bottom - b.top) / 2))}px)` : '';
 }
 let who = 'home', tab = '';
 function list() {
@@ -966,7 +1041,7 @@ function showVisit() { drawVisit(); only('visit'); }
 function openVisit(at = -1) { vBack = mode === 'end' ? 'end' : 'start'; vAt = at; $('vwon').value = ''; showVisit(); }
 const countVisits = () => { $('vgo').textContent = visits.length ? `보러 갈 방 ${visits.length}곳` : '보러 갈 방 비교'; };
 const saveVisits = l => { visits = l; store.set({ ...store.get(), visits }); countVisits(); };
-$('vgo').onclick = $('vgo5').onclick = () => openVisit();
+$('seen').onclick = $('vgo').onclick = $('vgo5').onclick = () => openVisit();
 $('vkeep').onclick = () => openVisit(src);
 $('vclose').onclick = () => { if (vBack === 'end') only('end'); else home0(); };
 $('vst').onclick = () => openFind('visit');
@@ -1018,7 +1093,7 @@ $('list').onclick = e => {
   plan();
   closeFind();
 };
-$('ride').onclick = () => ({ week: go5, own: ownRide, blind: choose })[kindOf()]();
+$('ride').onclick = () => mode === 'hello' ? helloNext() : ({ week: go5, own: ownRide, blind: choose })[kindOf()]();
 // 고르는 방식이 바뀌면 첫 화면의 설명도 맞춘다
 // 새 답변을 두 주째 못 받았는지. 그때는 「매주 월요일 새 문제」라고 말하지 않는다
 const late = !!WEEK.week && Date.now() - Date.parse(WEEK.week) > 11 * 864e5;
@@ -1126,9 +1201,10 @@ function frame(now) {
     }
   }
   if (mode === 'shake') shakeStep(dt);
-  me.x += (me.tx - me.x) * Math.min(1, dt * (mode === 'shake' ? 14 : 6));
+  if (mode === 'hello') helloStep(dt);
+  me.x += (me.tx - me.x) * Math.min(1, dt * (grip ? 14 : 6));
   const moving = live && s.phase === 'ride', sway = calmMotion || !moving ? 0 : Math.sin(clock * 3.1) * .22;
-  crowdStep(s.gap, dt, sway, s.phase !== 'door'); draw(s, dt, s.holding > 0 && live);
+  crowdStep(s.gap, dt, sway, s.phase !== 'door'); if (mode === 'hello') holdCrowd(crowd, hv(hi.at).cm / 100 * M); draw(s, dt, s.holding > 0 && live);
   if (mode === 'shake') roofOver(roof, grip.push);
   const l = s.legs[s.i]; $('count').textContent = mode === 'shake' ? '?명' : Math.round(cnt) + '명';
   $('dot').style.left = (s.phase === 'ride' ? clamp(s.t / phaseLen(s), 0, 1) * 100 : 0) + '%';
@@ -1151,7 +1227,7 @@ new ResizeObserver(() => {
   lift0();
   me.y = H / 2;
   if (s) me.tx = me.x = W / 2 + 14 - s.shoved * W * .07;
-  if (s && mode === 'shake') settle();
+  if (s && grip) settle();
 }).observe($('stage'));
 if (late) $('old').textContent = '. 새 답변을 아직 받지 못해 지난 답변을 보여 줘요';
 $('meter').classList.remove('wait');
