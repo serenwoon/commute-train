@@ -540,7 +540,7 @@ function helloText() {
   $('hpick').innerHTML = HP().map((x, i) => `<button type="button" data-k="${i}" aria-pressed="${i === k}"><b>${x}</b><small>월세 ${WEEK.hello.won[i]}만${hi.seen[i] ? `, <strong>${need(i)}번</strong>` : ''}</small></button>`).join('');
   $('call').hidden = false;
   b.textContent = hi.said ? callWord(hi.said, all) : '강남역이에요. 내리세요!';
-  line.textContent = v ? `${st}에서 온 열차에는 한 칸에 ${load()}명이 타고 있어요` : hi.said ? '한 번 더 「내릴게요!」' : hi.way === 'voice' ? '소리 내어 「내릴게요!」라고 말해 보세요' : '노란 단추를 누르거나 마이크로 말해 보세요';
+  line.textContent = v ? `${st}에서 온 열차, 한 칸에 ${load()}명!` : hi.said ? '한 번 더 「내릴게요!」' : hi.way === 'voice' ? '소리 내어 「내릴게요!」라고 말해 보세요' : '노란 단추를 누르거나 마이크로 말해 보세요';
   $('ride').textContent = both ? '내 회사로 해 보기' : v ? `${HP()[1 - k]} 열차에서 내리기` : hi.way === 'voice' ? '듣고 있어요. 「내릴게요!」' : '「내릴게요!」';
   $('hmic').hidden = !hi.can || hi.way === 'voice' || both; $('hmic').textContent = hi.ask ? '마이크를 허락해 주세요' : '마이크로 말하기';
   $('ride').classList.toggle('hear', hi.way === 'voice' && !v);
@@ -556,7 +556,10 @@ function helloCall(size = .5) {
   lookBack(crowd, me, M * 1.5);
   me.tx = W / 2 + stepOut(hi.said, all) * (zone.r - W / 2);
   const b = $('shout'); b.style.setProperty('--s', (.85 + Math.min(1, size) * .5).toFixed(2)); b.hidden = false;
-  b.style.left = clamp(me.x, W * .3, W * .7) + 'px'; b.style.top = cv.getBoundingClientRect().top - $('stage').getBoundingClientRect().top + H / 2 + R * 1.5 + 'px'; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+  b.style.left = clamp(me.x, W * .3, W * .7) + 'px';
+  // 낮은 화면에서는 아래 흰 판에 가려지지 않게 올린다
+  const a = $('stage').getBoundingClientRect(), z = $('start').getBoundingClientRect(), low = Math.min(a.bottom, z.top > a.top ? z.top : a.bottom) - a.top;
+  b.style.top = Math.min(cv.getBoundingClientRect().top - a.top + H / 2 + R * 1.5, low - b.offsetHeight * 1.3 - 16) + 'px'; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   if (!calmMotion && navigator.vibrate) navigator.vibrate(out ? [14, 50, 14, 50, 14] : 90);
   if (out) hi.seen[hi.at] = true;
   helloText();
