@@ -125,7 +125,7 @@ test('추천 단어는 카드 만들기 단추와 같은 판에 있다', () => {
 // 날짜와 개수는 주마다 바뀌므로 숫자는 같다고 보고, 문구가 실제 쪽과 코드에 있는지만 본다
 test('문서의 제목, 설명, 화면 규칙, 안내 문구, 갱신 일정이 실제와 같다', () => {
   const read = doc, md = docs.map(doc).join('\n'), num = t => t.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\d+(\.\d+)?/g, '0'), rows = [...md.matchAll(/^\| [^|]+ \| \d+ \| https:\/\/serenwoon\.github\.io\/commute-train\/(\S*) \| ([^|]+) \| ([^|]+) \| \[[^\]]+\]\(\S+\/commute-train\/(\S+)\) \|$/gm)];
-  assert.equal(rows.length, 10);
+  assert.equal(rows.length, 11);
   for (const [, u, title, , og] of rows) if (existsSync(join(out, u))) { const h = html(u + 'index.html'); assert.equal(num(h.match(/og:title" content="([^"]+)"/)[1]), num(title), u); assert.ok(existsSync(join(out, og)), og); }
   const few = [...doc('README.md').matchAll(/^\| \[[^\]]+\]\(https:\/\/serenwoon\.github\.io\/commute-train\/(\S*)\) \| ([^|]+) \|$/gm)]; assert.equal(few.length, 4);
   for (const [, u, title] of few) assert.equal(num(html(u + 'index.html').match(/og:title" content="([^"]+)"/)[1]), num(title), u);

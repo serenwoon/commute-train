@@ -4,7 +4,7 @@ import { openChrome } from './lib/chrome.mjs';
 import { readFileSync } from 'node:fs';
 const { base } = JSON.parse(readFileSync(new URL('../site.json', import.meta.url))), PORT = 8798, ROOT = `http://127.0.0.1:${PORT}${base}`;
 const SIZES = [[320, 568], [360, 640], [390, 844], [430, 932], [844, 390], [1280, 800]];
-const PAGES = ['from/', 'from/sillim/', 'from/sillim/gangnam/', 'to/gangnam/', 'line/2/', 'week/', 'week/2026-12-20/', 'ai/claude/', 'how/', '404.html'];
+const PAGES = ['from/', 'from/sillim/', 'from/sillim/gangnam/', 'to/gangnam/', 'line/2/', 'week/', 'week/2026-12-20/', 'q/realestate-best-general/', 'ai/claude/', 'how/', '404.html'];
 const zz = ms => new Promise(r => setTimeout(r, ms));
 
 /* 화면 안에서 도는 자. 보이는 것만 잰다 */
@@ -78,9 +78,10 @@ async function size([width, height]) {
     await tap('#dnext');
   }
   await shown('end'); await zz(400); await see('5일 결과');
+  await tap('#end button[data-i="0"]'); await until("!document.getElementById('wdeal').hidden"); await zz(300); await see('계약한 결과');
   await tap('#vgo5'); await shown('visit'); await until("document.querySelectorAll('#vlist li').length===3"); await tap('#vclose'); await shown('end');
   await tap('#fixgo'); await shown('fix'); await zz(200); await see('단어 바꾸기'); await tap('#xhints button'); await tap('#xsave');
-  await shown('end'); await zz(600); await see('카드를 만든 뒤 결과');
+  await shown('end'); await zz(600); await until("!document.getAnimations().some(a=>a.animationName==='mark'&&a.playState==='running')"); await see('카드를 만든 뒤 결과');
   // 다시 온 사람은 첫 장면을 건너뛰고 적어 둔 방을 먼저 본다
   await go('?debug'); await until("!!window.__ride&&!document.getElementById('ride').disabled");
   if (await hello("hasAttribute('data-hi')") || await t.run("document.getElementById('seen').hidden")) bad.push(`${at} 다시 온 첫 화면이 다릅니다`);

@@ -10,6 +10,7 @@ import { siteName, manyHands } from './lib/sources.mjs';
 import { streakOf } from './lib/history.mjs';
 import { metaFor, headTags, graphOf } from './lib/meta.mjs';
 import { pageList } from './lib/pagelist.mjs';
+import { firstCss } from './lib/first.mjs';
 const at = p => new URL('../' + p, import.meta.url), read = p => readFileSync(at(p), 'utf8');
 const SITE = JSON.parse(read('site.json')), OUT = process.env.OUT_DIR ? new URL('file://' + process.env.OUT_DIR.replace(/\/?$/, '/')) : at('dist/'), BASE = SITE.base, OFFICES = SITE.offices;
 const W = new Function(read('src/words.js') + read('src/map.js') + ';return { stripOf, mapOf, josa, ro, mins, yk, comma, CLOCK, seatsOf, lineName, day2, Q_URL, E_URL, nextOn, byAI, verdict, crowdLine, batchim, pitch5, how5, askOf, askHtml, srcLine, longLine };')();
@@ -49,6 +50,7 @@ const app = read('src/app.js').replace('/*WORDS*/', () => read('src/words.js') +
 const FIVES = Object.fromEntries(OFFICES.map(b => [b, weekOf(S.ais, b, (a, c) => trip(a, c).over, linesAt, st => NET.st[ID.get(st)][2] || [], S.week, (a, c) => trip(a, c).peak)])), BLIND = 'AI 추천만 보고 가장 덜 붐비는 방을 맞혀 보세요! 방을 고르면 아침 8시 열차가 출발해요.', leadTo = b => FIVES[b] ? W.pitch5(FIVES[b]) : BLIND, ruleTo = b => FIVES[b] ? W.how5(FIVES[b]) : '';
 const HI = new Function(read('src/week5.js') + read('src/shake.js') + read('src/hello.js') + ';return { helloPair, helloHead, yearGap, YEAR };')(), hello = HI.helloPair(S.all, '강남', trip, st => ID.has(st) && rent(st)?.[1]);
 const week = JSON.stringify({ hello, week: S.week, question: S.question, weeks: S.weeks.length, total: S.total, ais: S.ais.map(a => ({ ...a, src: { ...cntSrc(a.src), sites: a.src.sites.filter(x => !manyHands(x)) } })), src: WEEKSRC, long: LONG, top: S.top.map(({ st, n }) => ({ st, n })), by: Object.fromEntries(Object.entries(BY).map(([k, v]) => [k, { n: v.n, crowd: v.crowd, slug: v.slug, said: v.said.slice(0, 1) }])), fresh: S.fresh, offices: OFFICES, page: PLACES, slug: SLUG });
+const crowdSvg = new Function(read('src/crowd.js') + ';return crowdSvg;')(), FIRST = firstCss(css), urlQ = `${BASE}q/${S.question.slug}/`;
 const VER = createHash('sha256').update(app + css + net + week).digest('hex').slice(0, 10);
 writeOut('assets/app.js', app);
 writeOut('assets/style.css', css);
@@ -73,7 +75,7 @@ ${headTags({ esc, site: SITE.name, title, desc, url, image: img, index: path !==
 <link rel="icon" href="${BASE}favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="${BASE}icon-180.png"><link rel="manifest" href="${BASE}manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="출근부터">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@500;700;900&family=Nanum+Pen+Script&display=swap">
-<link rel="stylesheet" href="${BASE}assets/style.css?v=${VER}">
+${path ? '' : `<style>\n${FIRST}\n</style>\n`}<link rel="stylesheet" href="${BASE}assets/style.css?v=${VER}">
 </head>
 <body>
 ${top}<article id="more"><div class="in">
@@ -138,13 +140,13 @@ const SMALL = `<p class="small">혼잡 시간은 정원을 넘긴 칸에 타고 
 // 첫 장면에서 흔들어 본 두 동네의 숫자
 const helloFact = hello ? (() => {
   const p = hello, x = trip(p.hard, '강남'), y = trip(p.easy, '강남'), row = (st, t) => `<tr><th scope="row"><a href="${urlPair(st, '강남')}">${st}</a><small>${gen(st, 'GenRank.com')}</small></th><td>${rent(st)[1]}만</td><td>${Math.round(t.ride)}분</td><td>${most(t)}명</td>${over(t.over)}</tr>`;
-  return `<h2>${HI.helloHead(p)}</h2><p>${day2(p.week)}에 측정한 ${esc(p.ai)}의 <a href="${Q}">같은 답변</a>에 ${p.hard}${W.batchim(p.hard) ? '과' : '와'} ${p.easy}${W.batchim(p.easy) ? '이' : '가'} 함께 나왔어요. 월세 중간값은 ${p.save ? `${W.josa(p.easy, '이', '가')} ${p.save}만 원 싸요` : `똑같이 ${p.won[0]}만 원이에요`}. 그런데 아침 8시에 강남까지 가면 정원을 넘긴 칸에 타는 시간이 ${W.josa(p.hard, '은', '는')} ${mins(x.over)}, ${W.josa(p.easy, '은', '는')} ${mins(y.over)}이에요. 1년에 ${HI.YEAR}일 출근하면 ${HI.yearGap(p.gap)}시간 차이가 나요. GenRank.com 답변과 공공데이터로 이 사이트가 따로 계산한 값이에요.</p><div class="wide"><table class="num"><thead><tr><th scope="col">집에서 가까운 역</th><th scope="col">월세</th><th scope="col">열차</th><th scope="col">가장 붐빌 때</th><th scope="col">혼잡 시간</th></tr></thead><tbody>${row(p.hard, x)}${row(p.easy, y)}</tbody></table></div>`;
+  return `<h2>${HI.helloHead(p)}</h2><p>${day2(p.week)}에 측정한 ${esc(p.ai)}의 <a href="${Q}">같은 답변</a>에 ${p.hard}${W.batchim(p.hard) ? '과' : '와'} ${p.easy}${W.batchim(p.easy) ? '이' : '가'} 함께 나왔어요. 월세 중간값은 ${p.save ? `${W.josa(p.easy, '이', '가')} ${p.save}만 원 싸요` : `똑같이 ${p.won[0]}만 원이에요`}. 그런데 아침 8시에 강남까지 가면 정원을 넘긴 칸에 타는 시간이 ${W.josa(p.hard, '은', '는')} ${mins(x.over)}, ${W.josa(p.easy, '은', '는')} ${mins(y.over)}이에요. 1년에 ${HI.YEAR}일 출근하면 ${HI.yearGap(p.gap)}시간 차이가 나요. GenRank.com 답변과 공공데이터로 이 사이트가 따로 계산한 값이에요.</p>${crowdSvg(p.hard, most(x), seatsOf(x.top[0]))}${crowdSvg(p.easy, most(y), seatsOf(y.top[0]))}<p class="small">점 하나가 한 명이고, 빨간 점은 정원을 넘긴 만큼이에요. 가장 붐비는 구간의 인원이고, 서 있는 자리는 실제와 달라요.</p><div class="wide"><table class="num"><thead><tr><th scope="col">집에서 가까운 역</th><th scope="col">월세</th><th scope="col">열차</th><th scope="col">가장 붐빌 때</th><th scope="col">혼잡 시간</th></tr></thead><tbody>${row(p.hard, x)}${row(p.easy, y)}</tbody></table></div>`;
 })() : '';
 
 /* 1. 첫 쪽 */
 page({ ...META.home({ site: SITE.name, stations: NET.st.filter(s => s.length > 1).length }), preset: [TOP[0].st, '강남'],
   h1: '자취방 계약 전에 출근부터', lead: leadTo('강남'), rule: ruleTo('강남'),
-  body: `${helloFact}<h2>${crowdHead}</h2><p>${crowdFact}</p><p><a href="${BASE}week/">이번 주 AI 답변 모두 보기</a></p>
+  body: `${helloFact}<h2>${crowdHead}</h2><p>${crowdFact}</p><p><a href="${urlQ}">답변 ${S.total}개의 출근길 모두 보기</a></p><p><a href="${BASE}week/">이번 주 AI 답변 보기</a></p>
 ${srcFact ? `<h2>AI는 무엇을 보고 추천했을까요?</h2>${srcFact}${longFact}<p class="small">${TITLES}</p>` : ''}
 <h2>같은 답변도 회사에 따라 결과가 달라요</h2><p>${gapFact}</p>
 <h2>강남으로 출근한다면 어느 AI의 추천이 좋을까요?</h2>${aiTable('강남')}
@@ -213,6 +215,17 @@ ${PAST ? `<h2>${PAST.weeks.length}주 동안 추천한 AI 수</h2><div class="wi
 <h2>${inWeek.length}주 동안 추천한 답변 수</h2><div class="wide"><table class="num"><thead><tr><th scope="col">동네</th>${inWeek.map(w => `<th scope="col">${+w.week.slice(5, 7)}.${+w.week.slice(8)}.</th>`).join('')}<th scope="col">합계</th></tr></thead><tbody>${TOP.map(t => `<tr><th scope="row"><a href="${urlFrom(t.st)}">${t.st}</a></th>${inWeek.map(w => `<td>${cnt(w, t.st)}</td>`).join('')}<td>${gen(t.st, t.n + '개')}</td></tr>`).join('')}</tbody></table></div><p class="small">합계를 누르면 GenRank.com의 그 동네 페이지가 열려요. 한 주에 답변이 ${S.ais.length}개예요. 추천이 많다고 더 좋은 동네라는 뜻은 아니에요.</p>
 <h2>AI별로 모아 보기</h2><div class="links">${AIS.map(x => `<a href="${urlAI(x)}">${esc(x)}</a>`).join('')}</div>${weeks.length > 1 ? `
 <h2>지난 답변 보기</h2><div class="links">${weeks.slice(0, -1).reverse().map(w => `<a href="${urlWeek(w.week)}">${day2(w.week)}</a>`).join('')}</div>` : ''}` });
+
+/* 4-0. 질문마다. 답변 하나하나를 첫 번째 추천의 출근길과 함께 적는다 */
+{
+  const one = (a, b) => { const l = [...new Set(a.places.map(p => p.st))].filter(s => s !== b).map(st => ({ st, ...trip(st, b) })); return l.length ? [l[0], l.reduce((x, y) => y.over < x.over - 1 ? y : x)] : null; };
+  const cell = (x, b) => `<a href="${urlPair(x.st, b)}">${x.st}</a> ${mins(x.over)}<small>${gen(x.st, 'GenRank.com')}</small>`;
+  page({ ...META.question({ slug: S.question.slug, question: S.question.text, total: S.total, weeks: S.weeks.length, crowd: S.crowd.length }),
+    h1: `「${esc(S.question.text)}」`, lead: `AI에게 매주 묻는 질문이에요. 최근 ${S.weeks.length}주 답변 ${S.total}개를 하나씩 출근길과 맞춰 봤어요. <a href="${Q}">GenRank.com에서 원래 질문 보기</a>`,
+    body: `<h2>이 질문에는 회사가 없어요</h2><p>${gapFact}</p>
+<h2>답변 하나하나, 강남까지 출근한다면</h2><div class="wide"><table class="num"><thead><tr><th scope="col">AI</th><th scope="col">첫 번째 추천</th><th scope="col">같은 답변에서 가장 덜 붐비는 동네</th></tr></thead><tbody>${[...S.all].reverse().map(a => { const r = one(a, '강남'); return `<tr><th scope="row">${esc(a.ai)}<small>${day2(a.week)} 측정</small></th>${r ? `<td>${cell(r[0], '강남')}</td><td>${r[0] === r[1] ? '첫 번째 추천과 같아요' : cell(r[1], '강남')}</td>` : `<td colspan="2">${a.places.length ? '회사 동네만 추천했어요' : `추천한 동네가 없어요<small><a href="${Q}">GenRank.com</a></small>`}</td>`}</tr>`; }).join('')}</tbody></table></div><p class="small">숫자는 혼잡 시간이에요. 1분 안쪽 차이는 같다고 봤어요. 출처: <a href="${Q}">GenRank.com</a>, ${day2(S.weeks[0])}부터 ${when}까지 측정</p>
+<h2>회사를 넣어 다시 물어보세요</h2><p class="asked">${W.askHtml(W.askOf(S.question.text, '강남', FIVES['강남'] ? Math.floor(FIVES['강남'].won / 5) : 0))}</p><p class="small">색칠한 부분이 더한 내용이에요.</p><div class="links">${OFFICES.map(b => `<a href="${urlTo(b)}#ask">${b}로 물어보기</a>`).join('')}</div>${SMALL}` });
+}
 
 /* 4-1. 지난 주마다. 그 주에 AI가 한 답변을 그대로 남긴다 */
 weeks.slice(0, -1).forEach(w => {

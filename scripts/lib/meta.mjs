@@ -62,6 +62,15 @@ export const metaFor = ({ josa, ro, mins }) => ({
     desc: `「${question}」에 AI ${ais}곳이 ${when}에 답한 내용이에요. 어느 동네를 추천했고 출근길을 어떻게 설명했는지 모았어요.`,
   }),
 
+  // /q/realestate-best-general/ 처럼 GenRank.com의 질문마다. 끝 이름은 GenRank.com의 질문 주소와 같다
+  question: ({ slug, question, total, weeks, crowd }) => ({
+    path: `q/${slug}/`,
+    og: `og/q-${slug}.jpg`,
+    crumbs: [['이번 주 AI 답변', 'week/'], ['질문', `q/${slug}/`]],
+    title: `「${question}」 AI 답변 ${total}개의 출근길`,
+    desc: `최근 ${weeks}주 답변 ${total}개 중 열차나 출근길이 붐빈다고 말한 답변은 ${crowd}개예요. 답변마다 첫 번째로 추천한 동네에서 강남까지, 정원을 넘긴 칸에 몇 분 타는지 적었어요.`,
+  }),
+
   // /week/2026-12-20/ 처럼 지난 주마다. 새 주가 나오면 앞 주가 여기로 옮겨 와서, 공유한 답변을 나중에도 볼 수 있다
   past: ({ week, when, ais, question, top }) => ({
     path: `week/${week}/`,

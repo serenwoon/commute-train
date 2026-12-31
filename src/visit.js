@@ -9,6 +9,10 @@ const visitRows = (l, to, trip) => l.map(({ st, won }, i) => {
   const here = st === to, t = here ? { over: 0, ride: 0 } : trip(st, to);
   return { st, won, i, over: tenth(t.over), ride: t.ride, here };
 }).sort((a, b) => a.over - b.over || a.won - b.won);
+// 카카오맵에서 그 역 둘레의 부동산을 찾는 주소
+const agentUrl = yk => 'https://map.kakao.com/link/search/' + encodeURIComponent(yk + ' 부동산');
+// 부동산에 보낼 문자. 월세와 역만 적고 내 이름이나 연락처는 넣지 않는다
+const agentText = (yk, won, work, ride) => `안녕하세요. ${yk} 근처에서 보증금 1,000만 원 이하, 월세 ${comma(won)}만 원 이하 원룸을 찾고 있어요. ${work}까지 지하철로 출근해요(열차 약 ${ride}분). 볼 수 있는 방이 있을까요?`;
 // 가장 덜 붐비는 방과 가장 싼 방의 1년 차이. 혼잡 시간 1분 안쪽은 같다고 본다
 function visitLine(rows) {
   if (!rows.length) return '보러 갈 동네와 월세를 적어 두면 출근길을 비교해 드려요.';

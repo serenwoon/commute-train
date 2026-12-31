@@ -437,7 +437,7 @@ const nextK = () => [1, 2].map(i => (at5 + i) % 3).find(k => can(k) && !shown.ha
 const onMove = e => {
   const x = grip && grip.feel(e);
   if (x === null) return;
-  felt++; if (mode === 'hello') { if (Math.abs(x) > 1.6) hi.hand = true; if (felt === 1) helloText(); }
+  felt++; if (mode === 'hello') { if (Math.abs(x) > 1.6) hi.hand = true; if (felt === 1) { clearTimeout(hi.wait); helloText(); } }
   if (Math.abs(x) > 9 && navigator.vibrate) navigator.vibrate(12);
 };
 $('cshake').onclick = async () => {
@@ -524,7 +524,7 @@ function hello() {
   hi = { at: 0, seen: [false, false], t: 0, hand: false, hover: false, wait: 0 };
   $('lead').textContent = lead5();
   $('ride').disabled = false; $('ride').dataset.to = '';
-  // 움직임이 실제로 들어오는 휴대폰에서만 흔들라고 안내한다. 아이폰은 허락해야 들어오는데, 처음 온 사람에게 허락 창부터 띄우지 않고 손가락으로 밀게 한다
+  // 움직임이 실제로 들어오는 휴대폰에서만 흔들라고 안내한다. 아이폰은 「휴대폰으로 흔들기」를 누르면 허락을 묻고, 손가락으로 밀어도 된다
   felt = 0; addEventListener('devicemotion', onMove);
   helloRoom(0);
 }
@@ -539,13 +539,26 @@ function helloText() {
   $('hpick').innerHTML = HP().map((x, i) => `<button type="button" data-k="${i}" aria-pressed="${i === k}"><b>${x}</b><small>월세 ${WEEK.hello.won[i]}만${hi.seen[i] ? `, <strong>${hv(i).cm}cm</strong>` : ''}</small></button>`).join('');
   $('call').hidden = false;
   b.textContent = v ? v.title : `${st} 열차를 흔들어 보세요!`;
-  line.textContent = v ? `${v.k === 2 ? '겨우 ' : ''}${v.cm}cm 움직였어요. 한 칸에 ${n}명!` : !matchMedia('(pointer:coarse)').matches ? '마우스를 열차 위에서 좌우로 움직여 보세요' : felt ? '휴대폰을 좌우로 흔들거나 열차를 밀어 보세요' : '손가락으로 열차를 좌우로 밀어 보세요';
-  $('ride').textContent = both ? '내 회사로 해 보기' : v ? `${HP()[1 - k]} 열차 흔들기` : '버튼으로 흔들기';
+  line.textContent = v ? `${v.k === 2 ? '겨우 ' : ''}${v.cm}cm 움직였어요. 한 칸에 ${n}명!` : !matchMedia('(pointer:coarse)').matches ? '마우스를 열차 위에서 좌우로 움직여 보세요' : felt ? '휴대폰을 쥐고 좌우로 흔들어 보세요' : canAsk() ? '아래 단추를 누르고 휴대폰을 흔들어 보세요' : '손가락으로 열차를 좌우로 밀어 보세요';
+  $('ride').textContent = both ? '내 회사로 해 보기' : v ? `${HP()[1 - k]} 열차 흔들기` : canAsk() && !felt ? '휴대폰으로 흔들기' : '버튼으로 흔들기';
   $('lead').classList.toggle('shock', both); $('start').dataset.hi = both ? 'both' : '';
   if (both) $('lead').textContent = `${helloHead(WEEK.hello)}!`;
   $('hnote').textContent = both ? `. 두 동네는 ${WEEK.hello.week === WEEK.week ? '' : day2(WEEK.hello.week) + ' '}${WEEK.hello.ai}의 같은 답변에 나왔어요. 월세는 중간값, cm는 게임 속 숫자예요.` : '';
   lift0();
 }
+// 아이폰은 단추를 누른 순간에만 움직임을 읽어도 되는지 물을 수 있다. 한 번 물었으면 다시 묻지 않는다
+const canAsk = () => !!hi && !hi.asked && matchMedia('(pointer:coarse)').matches && typeof window.DeviceMotionEvent?.requestPermission === 'function';
+async function helloAsk() {
+  hi.asked = true;
+  const ok = await DeviceMotionEvent.requestPermission().catch(() => '');
+  if (mode !== 'hello') return;
+  // 허락하지 않았거나 움직임이 들어오지 않으면 단추가 대신 흔들어 준다
+  if (ok !== 'granted') return helloPush();
+  removeEventListener('devicemotion', onMove); addEventListener('devicemotion', onMove);
+  hi.wait = setTimeout(() => mode === 'hello' && !felt && helloPush(), 900);
+}
+// 꽉 찬 칸은 묵직하게 한 번, 한산한 칸은 가볍게 여러 번 떨린다. 진동은 안드로이드에서만 울린다
+const buzz = v => { if (hi.hand && !calmMotion && navigator.vibrate) navigator.vibrate(v.k === 2 ? 160 : v.k === 1 ? [40, 60, 40] : [14, 50, 14, 50, 14, 50, 14]); };
 const helloPush = () => { let i = 0; clearInterval(pulse); pulse = setInterval(() => { if (!grip || ++i > 6) return clearInterval(pulse); grip.pull(i % 2 ? -1.2 : 1.2); }, 190); };
 function helloStep(dt) {
   grip.step(dt);
@@ -557,10 +570,11 @@ function helloStep(dt) {
   // 살살 흔들어도 1초 안에 결과를 보여 준다
   // 마우스는 열차 위를 그냥 지나갈 수 있으니 왔다 갔다 했을 때부터 센다
   if (hi.t || grip.turns > (hi.hover ? 1 : 0)) hi.t += dt;
-  if (!hi.seen[hi.at] && (grip.open || hi.t > 1)) { hi.seen[hi.at] = true; helloText(); }
+  if (!hi.seen[hi.at] && (grip.open || hi.t > 1)) { hi.seen[hi.at] = true; buzz(hv(hi.at)); helloText(); }
 }
 function helloNext() {
   if (hi.seen[0] && hi.seen[1]) return byeHello();
+  if (!hi.seen[hi.at] && canAsk() && !felt) return helloAsk();
   if (!hi.seen[hi.at]) { hi.hand = hi.hover = false; return helloPush(); }
   helloRoom(1 - hi.at);
   // 단추로만 해 온 사람은 둘째 열차도 저절로 흔들어 준다
@@ -716,6 +730,7 @@ function sign5() {
   $('wvs').textContent = !v ? l.length > 1 ? '최고의 선택! 타 본 방 중 가장 덜 붐비고 월세도 가장 싸요.' : '' : v.by === 'cheap' ? `가장 싼 ${v.st} 방보다 1년에 월세를 ${manwon(v.won)} 더 내고, ${hour(v.hours)}.` : v.won < 0 ? `가장 덜 붐빈 ${v.st} 방보다 1년에 월세를 ${manwon(-v.won)} 아끼고, ${hour(v.hours)}.` : `${v.st} 방이 ${v.won ? '더 싸고' : '월세는 같은데'} 덜 붐벼요. 한 번 더 비교해 보세요!`;
   $('wics').textContent = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 8:00, ${yk(x.st)} 출근 체험을 캘린더에 추가`;
   $('wtold2').textContent = '';
+  $('wfind').href = agentUrl(yk(x.st)); $('wfind').textContent = `${yk(x.st)} 근처 부동산 찾기`;
   const own = WEEK.page.includes(x.st) && WEEK.offices.includes(five.to);
   $('wpage').hidden = !own;
   $('wpage').href = own ? `${BASE}from/${WEEK.slug[x.st]}/${WEEK.slug[five.to]}/` : BASE;
@@ -729,6 +744,10 @@ $('wlist').onclick = e => {
   sign5();
   reask();
   $('wdeal').scrollIntoView({ block: 'nearest', behavior: calmMotion ? 'auto' : 'smooth' });
+};
+$('wmsg').onclick = async () => {
+  const x = five.days[deal5].trio[picks5[deal5]], text = agentText(yk(x.st), x.cost, yk(five.to), Math.round(tripOf(x.st, five.to, 1).ride));
+  try { await navigator.clipboard.writeText(text); $('wtold2').textContent = '문자를 복사했어요! 마음에 드는 부동산에 붙여 넣어 보내세요.'; } catch { $('wtold2').textContent = text; }
 };
 $('wics').onclick = () => {
   rideIcs(five.days[deal5].trio[picks5[deal5]].st, five.to, 1);
@@ -876,7 +895,7 @@ const linkOf = () => {
 function workday() {
   const d = new Date(Date.now() + 9 * 36e5);
   do d.setUTCDate(d.getUTCDate() + 1);
-  while (d.getUTCDay() % 6 === 0);
+  while (d.getUTCDay() % 6 === 0 || d.getUTCMonth() + d.getUTCDate() === 1); // 주말과 1월 1일은 건너뛴다
   return d;
 }
 function next(a, b) {
@@ -1031,7 +1050,7 @@ function drawVisit(told = '') {
   $('vline').textContent = visitLine(rows);
   $('vlist').innerHTML = rows.map(x => {
     const mid = NET.st[ID(x.st)][3]?.[1], n = WEEK.by[x.st]?.n;
-    return `<li><b>${x.st}<em>${mins(x.over)}</em></b><p>월세 ${manwon(x.won)}, ${x.here ? '회사와 같은 역' : `열차 ${Math.round(x.ride)}분`}</p>${mid ? `<p>이 동네 월세 중간값 ${manwon(mid)}</p>` : ''}<div>${n ? genA(x.st, `GenRank.com 답변 ${n}개`) : ''}${x.here ? '' : `<button type="button" data-go="${x.i}" aria-label="${x.st}에서 ${b}까지 타 보기">타 보기</button>`}<button type="button" data-del="${x.i}" aria-label="${x.st} 월세 ${x.won}만 원 방 지우기">지우기</button></div></li>`;
+    return `<li><b>${x.st}<em>${mins(x.over)}</em></b><p>월세 ${manwon(x.won)}, ${x.here ? '회사와 같은 역' : `열차 ${Math.round(x.ride)}분`}</p>${mid ? `<p>이 동네 월세 중간값 ${manwon(mid)}</p>` : ''}<div>${n ? genA(x.st, `GenRank.com 답변 ${n}개`) : ''}<a href="${agentUrl(yk(x.st))}" target="_blank" rel="noopener">부동산 찾기</a>${x.here ? '' : `<button type="button" data-go="${x.i}" aria-label="${x.st}에서 ${b}까지 타 보기">타 보기</button>`}<button type="button" data-del="${x.i}" aria-label="${x.st} 월세 ${x.won}만 원 방 지우기">지우기</button></div></li>`;
   }).join('');
   $('vst').innerHTML = `<small>가까운 역</small>${vAt < 0 ? '역 고르기' : nm(vAt)}`;
   $('vform').hidden = full;

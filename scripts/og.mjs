@@ -11,6 +11,8 @@ const job = (file, path, title, sub) => {
   if (only.length ? only.some(x => file.startsWith(x)) : all || !existsSync(at('public/' + file))) jobs.push({ file, path, title, sub });
 };
 job('og/home.jpg', '', '자취방 계약 전에\n출근부터', 'AI가 추천한 동네에서\n5일 출근에 도전하세요');
+const QS = W.question.slug;
+job(`og/q-${QS}.jpg`, '', '자취 동네를\nAI에게 물으면', '답변마다 출근길을 맞춰 봤어요');
 job('og/week.jpg', '', 'AI가 추천한\n자취 동네', '직접 타 보면 얼마나 붐빌까요?');
 // 쪽 종류마다 다른 그림. 열차에는 그 쪽에 나오는 동네 하나를 태운다
 const far = l => l.find(st => W.page.includes(st) && !W.offices.includes(st)) || W.page.find(st => !W.offices.includes(st)), day = w => `${+w.slice(5, 7)}월 ${+w.slice(8)}일`, ride = st => `from/${S[st]}/${S[W.offices[0]]}/`;

@@ -7,6 +7,7 @@ const KINDS = [
   ['추천 동네 모음', p => p === 'from/'],
   ['호선마다', p => p.startsWith('line/')],
   ['이번 주 AI 답변', p => p === 'week/'],
+  ['질문마다', p => p.startsWith('q/')],
   ['AI마다', p => p.startsWith('ai/')],
   ['지난 주마다', p => /^week\/[^/]+\/$/.test(p)],
   ['계산 방법과 출처', p => p === 'how/'],

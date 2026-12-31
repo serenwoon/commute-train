@@ -2,7 +2,7 @@
 
 `node scripts/build.mjs`가 쪽과 함께 만드는 파일입니다. 손으로 고치지 않습니다. 12월 27일에 측정한 답으로 만들었습니다.
 
-주소 582개가 저마다 따로 된 HTML 파일이고, 제목, 설명, 공유 그림, 대표 주소(canonical)가 첫 HTML에 들어 있습니다. 게임 안에서 링크를 누르지 않고 주소로 바로 열 수 있습니다. 제목과 설명을 정하는 코드는 [scripts/lib/meta.mjs](../scripts/lib/meta.mjs), 582쪽을 모두 열어 확인하는 시험은 [test/site.test.mjs](../test/site.test.mjs)입니다.
+주소 583개가 저마다 따로 된 HTML 파일이고, 제목, 설명, 공유 그림, 대표 주소(canonical)가 첫 HTML에 들어 있습니다. 게임 안에서 링크를 누르지 않고 주소로 바로 열 수 있습니다. 제목과 설명을 정하는 코드는 [scripts/lib/meta.mjs](../scripts/lib/meta.mjs), 583쪽을 모두 열어 확인하는 시험은 [test/site.test.mjs](../test/site.test.mjs)입니다.
 
 ## 종류마다 한 쪽씩
 
@@ -54,6 +54,13 @@
 - 제목: 12월 27일, AI 5곳이 추천한 자취 동네
 - 설명: 「사회초년생이 자취하기 좋은 동네 추천해 줘」에 AI 6곳이 12월 27일에 답한 내용이에요. 어느 동네를 추천했고 출근길을 어떻게 설명했는지 모았어요.
 - 공유 그림: https://serenwoon.github.io/commute-train/og/week.jpg
+
+### 질문마다
+
+- 주소: https://serenwoon.github.io/commute-train/q/realestate-best-general/
+- 제목: 「사회초년생이 자취하기 좋은 동네 추천해 줘」 AI 답변 24개의 출근길
+- 설명: 최근 4주 답변 24개 중 열차나 출근길이 붐빈다고 말한 답변은 3개예요. 답변마다 첫 번째로 추천한 동네에서 강남까지, 정원을 넘긴 칸에 몇 분 타는지 적었어요.
+- 공유 그림: https://serenwoon.github.io/commute-train/og/q-realestate-best-general.jpg
 
 ### AI마다 5쪽
 
@@ -685,6 +692,12 @@
 | 주소 | 제목 |
 |---|---|
 | [/week/](https://serenwoon.github.io/commute-train/week/) | 12월 27일, AI 5곳이 추천한 자취 동네 |
+
+### 질문마다
+
+| 주소 | 제목 |
+|---|---|
+| [/q/realestate-best-general/](https://serenwoon.github.io/commute-train/q/realestate-best-general/) | 「사회초년생이 자취하기 좋은 동네 추천해 줘」 AI 답변 24개의 출근길 |
 
 ### AI마다
 
