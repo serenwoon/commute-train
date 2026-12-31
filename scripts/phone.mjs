@@ -79,8 +79,8 @@ async function size([width, height]) {
     if (d % 2 === 0) await see(`${d + 1}일째 결과`);
     await tap('#dnext');
   }
-  await shown('end'); await zz(400); await see('5일 결과');
-  await tap('#end button[data-i="0"]'); await until("!document.getElementById('wdeal').hidden"); await zz(300); await see('계약한 결과');
+  await shown('end'); await zz(400); await until("!document.getAnimations().some(a=>a.animationName==='mark'&&a.playState==='running')"); await see('5일 결과');
+  await tap('#end button[data-i="0"]'); await until("!document.getElementById('wdeal').hidden"); await zz(300); await until("!document.getAnimations().some(a=>a.animationName==='mark'&&a.playState==='running')"); await see('계약한 결과');
   await tap('#vgo5'); await shown('visit'); await until("document.querySelectorAll('#vlist li').length===3"); await tap('#vclose'); await shown('end');
   await tap('#fixgo'); await shown('fix'); await zz(200); await see('단어 바꾸기'); await tap('#xhints button'); await tap('#xsave');
   await shown('end'); await zz(600); await until("!document.getAnimations().some(a=>a.animationName==='mark'&&a.playState==='running')"); await see('카드를 만든 뒤 결과');
