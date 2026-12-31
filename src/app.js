@@ -521,8 +521,8 @@ const HP = () => [WEEK.hello.hard, WEEK.hello.easy], need = k => callsOf(makeRou
 function hello() {
   if (mode === 'hello') return;
   mode = 'hello';
-  // way: 아직 고르지 않음(''), 마이크로 말하기(voice), 눌러서 말하기(tap)
-  hi = { at: 0, said: 0, seen: [false, false], way: navigator.mediaDevices?.getUserMedia ? '' : 'tap', ask: 0, t: 0 };
+  // way: 눌러서 말하기(tap), 마이크로 말하기(voice). 처음에는 누르기만 하면 되고, 마이크는 원하는 사람만 켠다. can: 마이크를 쓸 수 있는 기기
+  hi = { at: 0, said: 0, seen: [false, false], way: 'tap', can: !!navigator.mediaDevices?.getUserMedia, ask: 0, t: 0 };
   $('lead').textContent = lead5();
   $('ride').disabled = false; $('ride').dataset.to = '';
   helloRoom(0);
@@ -540,13 +540,13 @@ function helloText() {
   $('hpick').innerHTML = HP().map((x, i) => `<button type="button" data-k="${i}" aria-pressed="${i === k}"><b>${x}</b><small>월세 ${WEEK.hello.won[i]}만${hi.seen[i] ? `, <strong>${need(i)}번</strong>` : ''}</small></button>`).join('');
   $('call').hidden = false;
   b.textContent = hi.said ? callWord(hi.said, all) : '강남역이에요. 내리세요!';
-  line.textContent = v ? `${st}에서 온 열차에는 한 칸에 ${load()}명이 타고 있어요` : hi.said ? '한 번 더 「내릴게요!」' : hi.way === 'tap' ? '노란 단추를 누르면 「내릴게요!」라고 말해요' : '소리 내어 「내릴게요!」라고 말해 보세요';
-  $('ride').textContent = both ? '내 회사로 해 보기' : v ? `${HP()[1 - k]} 열차에서 내리기` : hi.ask ? '마이크를 허락해 주세요' : hi.way === 'voice' ? '듣고 있어요. 「내릴게요!」' : hi.way === 'tap' ? '「내릴게요!」' : '마이크 켜고 말하기';
-  $('hquiet').hidden = !!hi.way || v;
+  line.textContent = v ? `${st}에서 온 열차에는 한 칸에 ${load()}명이 타고 있어요` : hi.said ? '한 번 더 「내릴게요!」' : hi.way === 'voice' ? '소리 내어 「내릴게요!」라고 말해 보세요' : '노란 단추를 누르거나 마이크로 말해 보세요';
+  $('ride').textContent = both ? '내 회사로 해 보기' : v ? `${HP()[1 - k]} 열차에서 내리기` : hi.way === 'voice' ? '듣고 있어요. 「내릴게요!」' : '「내릴게요!」';
+  $('hmic').hidden = !hi.can || hi.way === 'voice' || both; $('hmic').textContent = hi.ask ? '마이크를 허락해 주세요' : '마이크로 말하기';
   $('ride').classList.toggle('hear', hi.way === 'voice' && !v);
   $('lead').classList.toggle('shock', both); $('start').dataset.hi = both ? 'both' : '';
   if (both) $('lead').textContent = `${helloHead(WEEK.hello)}!`;
-  $('hnote').textContent = both ? `. 두 동네는 ${WEEK.hello.week === WEEK.week ? '' : day2(WEEK.hello.week) + ' '}${WEEK.hello.ai}의 같은 답변에 나왔어요. 월세는 중간값, 말한 횟수는 혼잡도로 정한 게임 규칙이에요.` : hi.way === 'tap' ? '' : '. 마이크는 소리 크기만 재고, 녹음하거나 보내지 않아요.';
+  $('hnote').textContent = both ? `. 두 동네는 ${WEEK.hello.week === WEEK.week ? '' : day2(WEEK.hello.week) + ' '}${WEEK.hello.ai}의 같은 답변에 나왔어요. 월세는 중간값, 말한 횟수는 혼잡도로 정한 게임 규칙이에요.` : hi.ask || hi.way === 'voice' ? '. 마이크는 소리 크기만 재고, 녹음하거나 보내지 않아요.' : '. 매주 새 문제!';
   lift0();
 }
 // 말 한 번. size는 소리의 크기(0~1)이고 말풍선 크기에만 쓴다. 몇 번 만에 내리는지는 크기와 상관없다
@@ -565,11 +565,11 @@ async function micOn() {
   hi.ask = 1; helloText();
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    if (mode !== 'hello' || hi.way === 'tap') { stream.getTracks().forEach(t => t.stop()); return; }
+    if (mode !== 'hello') { stream.getTracks().forEach(t => t.stop()); return; }
     const A = new (window.AudioContext || window.webkitAudioContext)(), an = A.createAnalyser(); an.fftSize = 1024;
     A.createMediaStreamSource(stream).connect(an); A.resume();
     mic = { stream, A, an, buf: new Float32Array(1024), ear: caller() }; hi.way = 'voice';
-  } catch { if (mode === 'hello') hi.way = 'tap'; }
+  } catch { if (mode === 'hello') hi.can = false; }
   if (mode === 'hello') { hi.ask = 0; helloText(); }
 }
 function micOff() { if (!mic) return; mic.stream.getTracks().forEach(t => t.stop()); mic.A.close(); mic = null; $('ride').style.removeProperty('--v'); }
@@ -587,8 +587,6 @@ function helloStep(dt) {
 function helloNext() {
   if (hi.seen[0] && hi.seen[1]) return byeHello();
   if (hi.seen[hi.at]) return helloRoom(1 - hi.at);
-  if (hi.ask) { hi.ask = 0; hi.way = 'tap'; return helloCall(); }
-  if (!hi.way) return micOn();
   helloCall();
 }
 function byeHello() {
@@ -597,7 +595,7 @@ function byeHello() {
   store.set({ ...store.get(), hi: 1 });
   crowd = []; leaving = []; src = pick($('game').dataset.from); room1 = null; home0();
 }
-$('hquiet').onclick = () => { hi.way = 'tap'; hi.ask = 0; helloCall(); };
+$('hmic').onclick = () => { if (!hi.ask) micOn(); };
 $('hskip').onclick = byeHello;
 $('hpick').onclick = e => { const b = e.target.closest('button'); if (b) helloRoom(+b.dataset.k); };
 // 세 방에서 회사까지. 덜 붐비는 방이 위에 온다

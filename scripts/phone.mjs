@@ -52,7 +52,7 @@ async function size([width, height]) {
   const hello = at => t.run(`document.getElementById('start').${at}`);
   if (await hello("hasAttribute('data-hi')")) {
     await until("document.getElementById('call').innerText.includes('내리세요')"); await zz(200); await see('첫 장면');
-    await tap('#hquiet'); await zz(300); await see('한 번 말한 뒤'); for (let i = 0; i < 9 && !await t.run("document.querySelectorAll('#hpick strong').length===1"); i++) await tap('#ride');
+    await tap('#ride'); await zz(300); await see('한 번 말한 뒤'); for (let i = 0; i < 9 && !await t.run("document.querySelectorAll('#hpick strong').length===1"); i++) await tap('#ride');
     await until("document.querySelectorAll('#hpick strong').length===1"); await zz(300); await see('첫 열차에서 내린 뒤');
     await tap('#ride'); await zz(100); for (let i = 0; i < 9 && !await t.run("document.getElementById('start').dataset.hi==='both'"); i++) await tap('#ride');
     await zz(300); await see('두 열차에서 내린 뒤');

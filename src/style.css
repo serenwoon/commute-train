@@ -263,6 +263,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--deep);margin:0}
 /* 첫 장면. 두 열차에서 내려 보기 전에는 규칙과 회사 칸을 감춘다 */
 #start[data-hi]>:is(#rule,#wkbox,#ends,#via,#seen),#start[data-hi] :is(#alt,#back5,#vgo,#fresh),#start:not([data-hi]) :is(#hpick,#hskip){display:none}
 #start[data-hi] #lead{min-height:3em}
+#start[data-hi] .opt{column-gap:8px}
 #start[data-hi=both] .opt{display:none}
 #start[data-hi=both] .src{margin-top:10px}
 #start #lead.shock{font-weight:900;font-size:19px;line-height:1.35;min-height:2.7em}
@@ -271,7 +272,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--deep);margin:0}
 #hpick b{display:block;font-weight:900;font-size:18px}
 #hpick small{display:block;font-size:14px;white-space:nowrap}
 #hpick [aria-pressed=true]{background:var(--ink);color:#fff}
-#hquiet[hidden]{display:none}
+#hmic{font-weight:900}
+#hmic[hidden]{display:none}
 /* 듣는 동안 소리가 클수록 단추의 노랑이 차오른다 */
 #ride.hear{--v:0;background:linear-gradient(90deg,var(--me) calc(var(--v)*100%),#fff0a8 0)}
 /* 내가 한 말. 크게 말할수록 커진다 */

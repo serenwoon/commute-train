@@ -62,7 +62,7 @@ test('말하면 가까운 사람만 돌아봤다가 제자리로 돌아간다', 
 });
 test('마이크는 단추를 눌렀을 때만 켜고, 끝나거나 다른 앱으로 가면 끄고, 소리를 저장하거나 보내지 않는다', () => {
   const app = read('src/app.js'), f = app.slice(app.indexOf('/* 첫 장면.'), app.indexOf("$('hskip').onclick"));
-  assert.equal((app.match(/getUserMedia\(/g) || []).length, 1); assert.match(f, /if \(!hi\.way\) return micOn\(\)/); assert.match(f.slice(f.indexOf('function byeHello')), /micOff\(\)/); assert.match(f, /document\.hidden && mic/);
+  assert.equal((app.match(/getUserMedia\(/g) || []).length, 1); assert.match(f, /\$\('hmic'\)\.onclick = \(\) => \{ if \(!hi\.ask\) micOn\(\); \}/); assert.doesNotMatch(f.slice(f.indexOf('function helloNext'), f.indexOf('function byeHello')), /micOn/, '노란 단추는 허락을 묻지 않는다'); assert.match(f.slice(f.indexOf('function byeHello')), /micOff\(\)/); assert.match(f, /document\.hidden && mic/);
   assert.doesNotMatch(app, /MediaRecorder|sendBeacon|SpeechRecognition/);
 });
 // 컴퓨터: 누르지 않고 마우스만 움직여도 흔들린다. 휴대폰: 손가락을 대고 밀 때만
