@@ -260,7 +260,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--deep);margin:0}
 :is(#choose,#fix) :is(.small,.small a){color:#2a2d30}
 #csub{margin:0;font-size:15px;line-height:1.4;text-wrap:pretty}
 .tip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:11px 0 0}
-/* 첫 장면. 두 열차를 흔들어 보기 전에는 규칙과 회사 칸을 감춘다 */
+/* 첫 장면. 두 열차에서 내려 보기 전에는 규칙과 회사 칸을 감춘다 */
 #start[data-hi]>:is(#rule,#wkbox,#ends,#via,#seen),#start[data-hi] :is(#alt,#back5,#vgo,#fresh),#start:not([data-hi]) :is(#hpick,#hskip){display:none}
 #start[data-hi] #lead{min-height:3em}
 #start[data-hi=both] .opt{display:none}
@@ -271,7 +271,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--deep);margin:0}
 #hpick b{display:block;font-weight:900;font-size:18px}
 #hpick small{display:block;font-size:14px;white-space:nowrap}
 #hpick [aria-pressed=true]{background:var(--ink);color:#fff}
-#game:has(#start[data-hi]:not([hidden])) #stage{cursor:ew-resize}
+#hquiet[hidden]{display:none}
+/* 듣는 동안 소리가 클수록 단추의 노랑이 차오른다 */
+#ride.hear{--v:0;background:linear-gradient(90deg,var(--me) calc(var(--v)*100%),#fff0a8 0)}
+/* 내가 한 말. 크게 말할수록 커진다 */
+#shout{--s:1;position:absolute;right:auto;bottom:auto;width:max-content;translate:-50% 0;padding:5px 16px 7px;border:3px solid var(--ink);border-radius:var(--pill);background:var(--me);font:400 26px/1.2 var(--big);white-space:nowrap;pointer-events:none;opacity:0;scale:var(--s)}
+#shout.go{animation:shout 1s}
+@keyframes shout{0%{scale:.4;opacity:0}14%{scale:calc(var(--s)*1.15);opacity:1}26%,75%{scale:var(--s);opacity:1}to{scale:var(--s);opacity:0}}
 #call{position:absolute;left:12px;right:12px;top:10px;width:fit-content;margin:auto;padding:9px 20px 10px;border-radius:var(--plate);background:var(--night);color:#fff;text-align:center;pointer-events:none}
 #call b{display:block;font:400 clamp(21px,6.4vw,27px)/1.2 var(--big);word-break:keep-all}
 #call span{display:block;margin-top:2px;font-size:14px;line-height:1.35;word-break:keep-all;text-wrap:balance}

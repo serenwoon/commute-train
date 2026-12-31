@@ -69,6 +69,7 @@ const six = l => {
 /*VISIT*/
 /*FIVE*/
 /*SHAKE*/
+/*CALL*/
 /*TRAIL*/
 /*CAR*/
 /*CARD*/
@@ -437,7 +438,7 @@ const nextK = () => [1, 2].map(i => (at5 + i) % 3).find(k => can(k) && !shown.ha
 const onMove = e => {
   const x = grip && grip.feel(e);
   if (x === null) return;
-  felt++; if (mode === 'hello') { if (Math.abs(x) > 1.6) hi.hand = true; if (felt === 1) { clearTimeout(hi.wait); helloText(); } }
+  felt++;
   if (Math.abs(x) > 9 && navigator.vibrate) navigator.vibrate(12);
 };
 $('cshake').onclick = async () => {
@@ -509,84 +510,94 @@ $('stage').addEventListener('pointermove', e => {
   const v = grip ? palm.move(e.pointerType, e.clientX) : 0;
   if (!v) return;
   grip.pull(v);
-  if (hi) { hi.hand = true; hi.hover = !palm.held; }
 });
 for (const n of ['pointerup', 'pointercancel']) $('stage').addEventListener(n, () => palm.up());
 $('stage').addEventListener('pointerleave', () => palm.leave());
 addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && grip && !(e.target.closest && e.target.closest('input'))) { grip.pull(d * 1.2); e.preventDefault(); } });
-/* 첫 장면. 처음 온 사람은 규칙을 읽기 전에 두 동네의 열차부터 흔들어 본다 */
-let hi = null;
+/* 첫 장면. 강남역에 도착한 두 동네의 열차에서 「내릴게요!」라고 말해 본다. 꽉 찬 칸에서는 여러 번 말해야 문까지 간다 */
+let hi = null, mic = null;
 const helloOn = () => $('start').hasAttribute('data-hi') && !!WEEK.hello && kindOf() === 'week' && nm(dst) === '강남';
-const HP = () => [WEEK.hello.hard, WEEK.hello.easy], hv = k => shakeOf(tripOf(HP()[k], '강남', 1).peak);
+const HP = () => [WEEK.hello.hard, WEEK.hello.easy], need = k => callsOf(makeRoute(ID(HP()[k]), dst).seg.at(-1)[5]);
 function hello() {
   if (mode === 'hello') return;
   mode = 'hello';
-  hi = { at: 0, seen: [false, false], t: 0, hand: false, hover: false, wait: 0 };
+  // way: 아직 고르지 않음(''), 마이크로 말하기(voice), 눌러서 말하기(tap)
+  hi = { at: 0, said: 0, seen: [false, false], way: navigator.mediaDevices?.getUserMedia ? '' : 'tap', ask: 0, t: 0 };
   $('lead').textContent = lead5();
   $('ride').disabled = false; $('ride').dataset.to = '';
-  // 움직임이 실제로 들어오는 휴대폰에서만 흔들라고 안내한다. 아이폰은 「휴대폰으로 흔들기」를 누르면 허락을 묻고, 손가락으로 밀어도 된다
-  felt = 0; addEventListener('devicemotion', onMove);
   helloRoom(0);
 }
 function helloRoom(k) {
-  clearInterval(pulse); clearTimeout(hi.wait);
-  hi.at = k; hi.t = 0; hi.hover = false; grip = shaker();
+  hi.at = k; hi.said = 0; hi.seen[k] = false; hi.t = 0;
   route = makeRoute(ID(HP()[k]), dst); room1 = roomFor(ID(HP()[k]));
-  busy(true); settle(); lift0(); helloText();
+  crowd = []; leaving = [];
+  busy(true);
+  s.i = s.legs.length - 1; while (board(load(), true)); cnt = load(); sign();
+  settle(); s.phase = 'door'; lift0(); helloText();
 }
 function helloText() {
-  const k = hi.at, st = HP()[k], v = hi.seen[k] && hv(k), both = hi.seen[0] && hi.seen[1], [b, line] = $('call').children, n = load();
-  $('hpick').innerHTML = HP().map((x, i) => `<button type="button" data-k="${i}" aria-pressed="${i === k}"><b>${x}</b><small>월세 ${WEEK.hello.won[i]}만${hi.seen[i] ? `, <strong>${hv(i).cm}cm</strong>` : ''}</small></button>`).join('');
+  const k = hi.at, st = HP()[k], v = hi.seen[k], both = hi.seen[0] && hi.seen[1], [b, line] = $('call').children, all = need(k);
+  $('hpick').innerHTML = HP().map((x, i) => `<button type="button" data-k="${i}" aria-pressed="${i === k}"><b>${x}</b><small>월세 ${WEEK.hello.won[i]}만${hi.seen[i] ? `, <strong>${need(i)}번</strong>` : ''}</small></button>`).join('');
   $('call').hidden = false;
-  b.textContent = v ? v.title : `${st} 열차를 흔들어 보세요!`;
-  line.textContent = v ? `${v.k === 2 ? '겨우 ' : ''}${v.cm}cm 움직였어요. 한 칸에 ${n}명!` : !matchMedia('(pointer:coarse)').matches ? '마우스를 열차 위에서 좌우로 움직여 보세요' : felt ? '휴대폰을 쥐고 좌우로 흔들어 보세요' : canAsk() ? '아래 단추를 누르고 휴대폰을 흔들어 보세요' : '손가락으로 열차를 좌우로 밀어 보세요';
-  $('ride').textContent = both ? '내 회사로 해 보기' : v ? `${HP()[1 - k]} 열차 흔들기` : canAsk() && !felt ? '휴대폰으로 흔들기' : '버튼으로 흔들기';
+  b.textContent = hi.said ? callWord(hi.said, all) : '강남역이에요. 내리세요!';
+  line.textContent = v ? `${st}에서 온 열차에는 한 칸에 ${load()}명이 타고 있어요` : hi.said ? '한 번 더 「내릴게요!」' : hi.way === 'tap' ? '노란 단추를 누르면 「내릴게요!」라고 말해요' : '소리 내어 「내릴게요!」라고 말해 보세요';
+  $('ride').textContent = both ? '내 회사로 해 보기' : v ? `${HP()[1 - k]} 열차에서 내리기` : hi.ask ? '마이크를 허락해 주세요' : hi.way === 'voice' ? '듣고 있어요. 「내릴게요!」' : hi.way === 'tap' ? '「내릴게요!」' : '마이크 켜고 말하기';
+  $('hquiet').hidden = !!hi.way || v;
+  $('ride').classList.toggle('hear', hi.way === 'voice' && !v);
   $('lead').classList.toggle('shock', both); $('start').dataset.hi = both ? 'both' : '';
   if (both) $('lead').textContent = `${helloHead(WEEK.hello)}!`;
-  $('hnote').textContent = both ? `. 두 동네는 ${WEEK.hello.week === WEEK.week ? '' : day2(WEEK.hello.week) + ' '}${WEEK.hello.ai}의 같은 답변에 나왔어요. 월세는 중간값, cm는 게임 속 숫자예요.` : '';
+  $('hnote').textContent = both ? `. 두 동네는 ${WEEK.hello.week === WEEK.week ? '' : day2(WEEK.hello.week) + ' '}${WEEK.hello.ai}의 같은 답변에 나왔어요. 월세는 중간값, 말한 횟수는 혼잡도로 정한 게임 규칙이에요.` : hi.way === 'tap' ? '' : '. 마이크는 소리 크기만 재고, 녹음하거나 보내지 않아요.';
   lift0();
 }
-// 아이폰은 단추를 누른 순간에만 움직임을 읽어도 되는지 물을 수 있다. 한 번 물었으면 다시 묻지 않는다
-const canAsk = () => !!hi && !hi.asked && matchMedia('(pointer:coarse)').matches && typeof window.DeviceMotionEvent?.requestPermission === 'function';
-async function helloAsk() {
-  hi.asked = true;
-  const ok = await DeviceMotionEvent.requestPermission().catch(() => '');
-  if (mode !== 'hello') return;
-  // 허락하지 않았거나 움직임이 들어오지 않으면 단추가 대신 흔들어 준다
-  if (ok !== 'granted') return helloPush();
-  removeEventListener('devicemotion', onMove); addEventListener('devicemotion', onMove);
-  hi.wait = setTimeout(() => mode === 'hello' && !felt && helloPush(), 900);
+// 말 한 번. size는 소리의 크기(0~1)이고 말풍선 크기에만 쓴다. 몇 번 만에 내리는지는 크기와 상관없다
+function helloCall(size = .5) {
+  if (mode !== 'hello' || hi.seen[hi.at]) return;
+  const all = need(hi.at), out = ++hi.said >= all;
+  lookBack(crowd, me, M * 1.5);
+  me.tx = W / 2 + stepOut(hi.said, all) * (zone.r - W / 2);
+  const b = $('shout'); b.style.setProperty('--s', (.85 + Math.min(1, size) * .5).toFixed(2)); b.hidden = false;
+  b.style.left = clamp(me.x, W * .3, W * .7) + 'px'; b.style.top = cv.getBoundingClientRect().top - $('stage').getBoundingClientRect().top + H / 2 + R * 1.5 + 'px'; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+  if (!calmMotion && navigator.vibrate) navigator.vibrate(out ? [14, 50, 14, 50, 14] : 90);
+  if (out) hi.seen[hi.at] = true;
+  helloText();
 }
-// 꽉 찬 칸은 묵직하게 한 번, 한산한 칸은 가볍게 여러 번 떨린다. 진동은 안드로이드에서만 울린다
-const buzz = v => { if (hi.hand && !calmMotion && navigator.vibrate) navigator.vibrate(v.k === 2 ? 160 : v.k === 1 ? [40, 60, 40] : [14, 50, 14, 50, 14, 50, 14]); };
-const helloPush = () => { let i = 0; clearInterval(pulse); pulse = setInterval(() => { if (!grip || ++i > 6) return clearInterval(pulse); grip.pull(i % 2 ? -1.2 : 1.2); }, 190); };
+async function micOn() {
+  hi.ask = 1; helloText();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (mode !== 'hello' || hi.way === 'tap') { stream.getTracks().forEach(t => t.stop()); return; }
+    const A = new (window.AudioContext || window.webkitAudioContext)(), an = A.createAnalyser(); an.fftSize = 1024;
+    A.createMediaStreamSource(stream).connect(an); A.resume();
+    mic = { stream, A, an, buf: new Float32Array(1024), ear: caller() }; hi.way = 'voice';
+  } catch { if (mode === 'hello') hi.way = 'tap'; }
+  if (mode === 'hello') { hi.ask = 0; helloText(); }
+}
+function micOff() { if (!mic) return; mic.stream.getTracks().forEach(t => t.stop()); mic.A.close(); mic = null; $('ride').style.removeProperty('--v'); }
+// 다른 앱이나 탭으로 가면 마이크를 끈다. 돌아오면 눌러서 이어 간다
+document.addEventListener('visibilitychange', () => { if (document.hidden && mic) { micOff(); if (mode === 'hello') { hi.way = 'tap'; helloText(); } } });
 function helloStep(dt) {
-  grip.step(dt);
-  pushCrowd(crowd, grip.push * (calmMotion ? .5 : 1), dt, M, R);
-  const l = crowd.filter(p => p.y > 0 && p.y < H);
-  me.tx = W / 2 + (l.length ? clamp(l.reduce((n, p) => n + p.x - p.x0, 0) / l.length, -M * .5, M * .5) * .8 : 0);
-  // 사람이 꿈쩍하지 않아도 흔든 것이 보이게 열차를 조금 움직인다
-  cv.style.transform = `${liftAt} translateX(${calmMotion ? 0 : (grip.push * 7).toFixed(1)}px)`;
-  // 살살 흔들어도 1초 안에 결과를 보여 준다
-  // 마우스는 열차 위를 그냥 지나갈 수 있으니 왔다 갔다 했을 때부터 센다
-  if (hi.t || grip.turns > (hi.hover ? 1 : 0)) hi.t += dt;
-  if (!hi.seen[hi.at] && (grip.open || hi.t > 1)) { hi.seen[hi.at] = true; buzz(hv(hi.at)); helloText(); }
+  turnHeads(crowd, me, dt);
+  if (!mic) return;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  let n = 0; for (const x of mic.buf) n += x * x;
+  const said = mic.ear.feel(Math.sqrt(n / mic.buf.length), dt);
+  $('ride').style.setProperty('--v', hi.seen[hi.at] ? 0 : mic.ear.level.toFixed(2));
+  if (said) helloCall(mic.ear.level);
 }
 function helloNext() {
   if (hi.seen[0] && hi.seen[1]) return byeHello();
-  if (!hi.seen[hi.at] && canAsk() && !felt) return helloAsk();
-  if (!hi.seen[hi.at]) { hi.hand = hi.hover = false; return helloPush(); }
-  helloRoom(1 - hi.at);
-  // 단추로만 해 온 사람은 둘째 열차도 저절로 흔들어 준다
-  if (!hi.hand) hi.wait = setTimeout(() => mode === 'hello' && helloPush(), 700);
+  if (hi.seen[hi.at]) return helloRoom(1 - hi.at);
+  if (hi.ask) { hi.ask = 0; hi.way = 'tap'; return helloCall(); }
+  if (!hi.way) return micOn();
+  helloCall();
 }
 function byeHello() {
-  clearInterval(pulse); clearTimeout(hi.wait); removeEventListener('devicemotion', onMove);
-  grip = null; palm.up(); cv.style.transform = '';
+  micOff(); $('shout').hidden = true; $('ride').classList.remove('hear');
   $('start').removeAttribute('data-hi'); $('call').hidden = true; $('hnote').textContent = ''; $('lead').classList.remove('shock');
   store.set({ ...store.get(), hi: 1 });
-  src = pick($('game').dataset.from); room1 = null; home0();
+  crowd = []; leaving = []; src = pick($('game').dataset.from); room1 = null; home0();
 }
+$('hquiet').onclick = () => { hi.way = 'tap'; hi.ask = 0; helloCall(); };
 $('hskip').onclick = byeHello;
 $('hpick').onclick = e => { const b = e.target.closest('button'); if (b) helloRoom(+b.dataset.k); };
 // 세 방에서 회사까지. 덜 붐비는 방이 위에 온다
@@ -1221,9 +1232,9 @@ function frame(now) {
   }
   if (mode === 'shake') shakeStep(dt);
   if (mode === 'hello') helloStep(dt);
-  me.x += (me.tx - me.x) * Math.min(1, dt * (grip ? 14 : 6));
+  me.x += (me.tx - me.x) * Math.min(1, dt * (grip ? 14 : mode === 'hello' ? 3 : 6));
   const moving = live && s.phase === 'ride', sway = calmMotion || !moving ? 0 : Math.sin(clock * 3.1) * .22;
-  crowdStep(s.gap, dt, sway, s.phase !== 'door'); if (mode === 'hello') holdCrowd(crowd, hv(hi.at).cm / 100 * M); draw(s, dt, s.holding > 0 && live);
+  crowdStep(s.gap, dt, sway, s.phase !== 'door'); draw(s, dt, s.holding > 0 && live);
   if (mode === 'shake') roofOver(roof, grip.push);
   const l = s.legs[s.i]; $('count').textContent = mode === 'shake' ? '?명' : Math.round(cnt) + '명';
   $('dot').style.left = (s.phase === 'ride' ? clamp(s.t / phaseLen(s), 0, 1) * 100 : 0) + '%';

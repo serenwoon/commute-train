@@ -38,8 +38,3 @@ test('부동산 문자에는 역, 월세, 회사 역이 들어가고 주소는 �
   const t = V.agentText('삼전역', 62, '강남역', 10); for (const x of ['삼전역', '62만 원', '강남역', '10분']) assert.ok(t.includes(x), x);
   assert.equal(decodeURIComponent(V.agentUrl('삼전역')), 'https://map.kakao.com/link/search/삼전역 부동산');
 });
-test('첫 장면에서 움직임 허락은 단추를 누른 뒤에만 묻고, 거절하면 단추가 대신 흔든다', () => {
-  const app = read('src/app.js'), ask = app.slice(app.indexOf('async function helloAsk'), app.indexOf('const buzz'));
-  assert.match(ask, /if \(ok !== 'granted'\) return helloPush\(\)/); assert.match(ask, /!felt && helloPush\(\)/);
-  assert.doesNotMatch(app.slice(app.indexOf('function hello()'), app.indexOf('function helloRoom')), /requestPermission|helloAsk/);
-});

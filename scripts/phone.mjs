@@ -48,12 +48,14 @@ async function size([width, height]) {
   const shown = id => until(`!document.getElementById('${id}').hidden`), tap = q => t.run(`document.querySelector(${JSON.stringify(q)}).click()`), go = async p => { await t.send('Page.navigate', { url: ROOT + p }); await until(`location.href===${JSON.stringify(ROOT + p)}&&document.readyState==='complete'&&document.fonts.status==='loaded'`); await zz(150); };
   await go('?debug');
   await until('!!window.__ride&&!document.getElementById("ride").disabled');
-  // 처음 온 사람은 두 열차부터 흔들어 본다. 조건에 맞는 두 동네가 없는 주에는 바로 첫 화면이다
+  // 처음 온 사람은 두 열차에서 내려 본다. 조건에 맞는 두 동네가 없는 주에는 바로 첫 화면이다
   const hello = at => t.run(`document.getElementById('start').${at}`);
   if (await hello("hasAttribute('data-hi')")) {
-    await until("document.getElementById('call').innerText.includes('흔들어 보세요')"); await zz(200); await see('첫 장면');
-    await tap('#ride'); await until("document.querySelectorAll('#hpick strong').length===1"); await see('첫 열차를 흔든 뒤');
-    await tap('#ride'); await until("document.getElementById('start').dataset.hi==='both'"); await zz(200); await see('두 열차를 흔든 뒤');
+    await until("document.getElementById('call').innerText.includes('내리세요')"); await zz(200); await see('첫 장면');
+    await tap('#hquiet'); await zz(300); await see('한 번 말한 뒤'); for (let i = 0; i < 9 && !await t.run("document.querySelectorAll('#hpick strong').length===1"); i++) await tap('#ride');
+    await until("document.querySelectorAll('#hpick strong').length===1"); await zz(300); await see('첫 열차에서 내린 뒤');
+    await tap('#ride'); await zz(100); for (let i = 0; i < 9 && !await t.run("document.getElementById('start').dataset.hi==='both'"); i++) await tap('#ride');
+    await zz(300); await see('두 열차에서 내린 뒤');
     await tap('#ride'); await until("__ride.mode==='title'"); await zz(150);
   }
   await see('첫 화면');
