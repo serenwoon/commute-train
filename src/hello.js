@@ -16,4 +16,6 @@ function helloPair(answers, to, trip, rentOf, endOf) {
   return l.sort((a, b) => (a.week < b.week ? 1 : a.week > b.week ? -1 : 0) || (a.save > 0) - (b.save > 0) || a.i - b.i || b.gap - a.gap)[0] || null;
 }
 const yearGap = min => Math.round(min * YEAR / 60);
+// 그 시간을 이어 붙이면 며칠인지. 반나절 단위로 내려 적고, 하루가 안 되면 적지 않는다
+const gapDays = h => h < 24 ? '' : `꼬박 ${Math.floor(h / 12) / 2}일이에요`;
 const helloHead = p => `${p.save ? `월세는 ${p.save}만 원 싼데` : '월세는 같은데'}, 정원 넘긴 열차는 1년에 ${yearGap(p.gap)}시간 차이`;

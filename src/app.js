@@ -205,6 +205,7 @@ $('slips').onclick = e => {
   mode = 'open';
   mine = trio[+b.dataset.k];
   if (run) { picks5.push(+b.dataset.k); save5(); } else games++;
+  sfx.play('slip');
   for (const x of $('slips').children) x.classList.add(x === b ? 'mine' : 'off');
   const names = hide(mine.said, mine.names).filter(x => x[1]);
   b.querySelectorAll('.hid').forEach((x, k) => { x.textContent = names[k][0]; x.classList.add('open'); });
@@ -489,7 +490,7 @@ function shakeStep(dt) {
   // 나도 옆 사람들이 움직인 만큼만 움직인다
   const l = crowd.filter(p => p.y > 0 && p.y < H);
   me.tx = W / 2 + (l.length ? clamp(l.reduce((n, p) => n + p.x - p.x0, 0) / l.length, -M * .5, M * .5) * .8 : 0);
-  if (grip.open && !shown.has(at5)) { shown.add(at5); shakeText(); }
+  if (grip.open && !shown.has(at5)) { shown.add(at5); shakeText(); sfx.play(shakeNow(at5).cm < 15 ? 'stuck' : 'budge'); }
   if (shown.has(at5)) roof = calmMotion ? 0 : Math.max(0, roof - dt * 2.4);
 }
 function endShake() {
@@ -516,6 +517,13 @@ $('stage').addEventListener('pointerleave', () => palm.leave());
 addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && grip && !(e.target.closest && e.target.closest('input'))) { grip.pull(d * 1.2); e.preventDefault(); } });
 /* 첫 장면. 강남역에 도착한 두 동네의 열차에서 「내릴게요!」라고 말해 본다. 꽉 찬 칸에서는 여러 번 말해야 문까지 간다 */
 let hi = null, mic = null;
+/* 소리. 켜고 끈 것은 기억한다 */
+const sfx = sounds(store.get()?.mute !== 1);
+const sndShow = () => $('snd').setAttribute('aria-pressed', sfx.on);
+$('snd').onclick = () => { sfx.on = !sfx.on; store.set({ ...store.get(), mute: sfx.on ? 0 : 1 }); sndShow(); sfx.wake(); sfx.play('door'); };
+sndShow();
+addEventListener('click', () => sfx.wake(), true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) sfx.stop(); });
 const helloOn = () => $('start').hasAttribute('data-hi') && !!WEEK.hello && kindOf() === 'week' && nm(dst) === '강남';
 const HP = () => [WEEK.hello.hard, WEEK.hello.easy], need = k => callsOf(makeRoute(ID(HP()[k]), dst).seg.at(-1)[5]);
 function hello() {
@@ -545,9 +553,25 @@ function helloText() {
   $('hmic').hidden = !hi.can || hi.way === 'voice' || both; $('hmic').textContent = hi.ask ? '마이크를 허락해 주세요' : '마이크로 말하기';
   $('ride').classList.toggle('hear', hi.way === 'voice' && !v);
   $('lead').classList.toggle('shock', both); $('start').dataset.hi = both ? 'both' : '';
-  if (both) $('lead').textContent = `${helloHead(WEEK.hello)}!`;
+  if (both) showGap();
   $('hnote').textContent = both ? `. 두 동네는 ${WEEK.hello.week === WEEK.week ? '' : day2(WEEK.hello.week) + ' '}${WEEK.hello.ai}의 같은 답변에 나왔어요. 월세는 중간값, 말한 횟수는 혼잡도로 정한 게임 규칙이에요.` : hi.ask || hi.way === 'voice' ? '. 마이크는 소리 크기만 재고, 녹음하거나 보내지 않아요.' : '. 매주 새 문제!';
   lift0();
+}
+// 두 열차에서 모두 내리면 1년 차이를 크게 센다
+function showGap() {
+  const p = WEEK.hello, all = yearGap(p.gap), days = gapDays(all), t0 = performance.now();
+  $('lead').innerHTML = `<span>${p.save ? `월세는 ${p.save}만 원 싼데` : '월세는 같은데'}, 1년이면</span><b><i>${all}</i>시간</b><span>정원 넘긴 열차에 더 타요!${days ? ` ${days}.` : ''}</span>`;
+  if (hi.sum) return;
+  hi.sum = true;
+  if (calmMotion) return sfx.play('sum');
+  const num = $('lead').querySelector('i'); let was = -1;
+  const go = now => {
+    if (!num.isConnected) return;
+    const k = clamp((now - t0) / 1100, 0, 1), n = Math.round(all * (1 - (1 - k) ** 3));
+    if (n !== was) { num.textContent = n; if (was >= 0) sfx.play('tick'); was = n; }
+    if (k < 1) requestAnimationFrame(go); else { $('lead').classList.add('sum'); sfx.play('sum'); }
+  };
+  num.textContent = 0; requestAnimationFrame(go);
 }
 // 말 한 번. size는 소리의 크기(0~1)이고 말풍선 크기에만 쓴다. 몇 번 만에 내리는지는 크기와 상관없다
 function helloCall(size = .5) {
@@ -561,6 +585,7 @@ function helloCall(size = .5) {
   const a = $('stage').getBoundingClientRect(), z = $('start').getBoundingClientRect(), low = Math.min(a.bottom, z.top > a.top ? z.top : a.bottom) - a.top;
   b.style.top = Math.min(cv.getBoundingClientRect().top - a.top + H / 2 + R * 1.5, low - b.offsetHeight * 1.3 - 16) + 'px'; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   if (!calmMotion && navigator.vibrate) navigator.vibrate(out ? [14, 50, 14, 50, 14] : 90);
+  sfx.play(out ? 'out' : hi.said === 1 ? 'stuck' : 'budge');
   if (out) hi.seen[hi.at] = true;
   helloText();
 }
@@ -571,11 +596,12 @@ async function micOn() {
     if (mode !== 'hello') { stream.getTracks().forEach(t => t.stop()); return; }
     const A = new (window.AudioContext || window.webkitAudioContext)(), an = A.createAnalyser(); an.fftSize = 1024;
     A.createMediaStreamSource(stream).connect(an); A.resume();
+    sfx.hush = true;
     mic = { stream, A, an, buf: new Float32Array(1024), ear: caller() }; hi.way = 'voice';
   } catch { if (mode === 'hello') hi.can = false; }
   if (mode === 'hello') { hi.ask = 0; helloText(); }
 }
-function micOff() { if (!mic) return; mic.stream.getTracks().forEach(t => t.stop()); mic.A.close(); mic = null; $('ride').style.removeProperty('--v'); }
+function micOff() { if (!mic) return; sfx.hush = false; mic.stream.getTracks().forEach(t => t.stop()); mic.A.close(); mic = null; $('ride').style.removeProperty('--v'); }
 // 다른 앱이나 탭으로 가면 마이크를 끈다. 돌아오면 눌러서 이어 간다
 document.addEventListener('visibilitychange', () => { if (document.hidden && mic) { micOff(); if (mode === 'hello') { hi.way = 'tap'; helloText(); } } });
 function helloStep(dt) {
@@ -752,6 +778,7 @@ $('wlist').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   deal5 = +b.dataset.i;
+  sfx.play('stamp');
   keep5();
   sign5();
   reask();
@@ -1175,6 +1202,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000 || 0);
   last = now;
+  sfx.air(mode === 'ride' && s.phase === 'ride' ? 1 : 0, s && (mode === 'ride' || mode === 'hello') ? load() / s.legs[s.i].cap * 100 : 0);
   if (!W || !s || mode === 'pick' || mode === 'open' || mode === 'fix' || mode === 'end') return;
   clock += dt;
   let p = press();
@@ -1200,7 +1228,7 @@ function frame(now) {
         crowd = [];
         leaving = [];
         cnt = already(.6);
-      } else if (s.phase === 'door' && ph === 'ride') swapSome();
+      } else if (s.phase === 'door' && ph === 'ride') { swapSome(); if (mode === 'ride') sfx.play('door'); }
     }
     if (s.got) {
       s.got = 0;

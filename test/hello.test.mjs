@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { NET, ID, engine } from '../scripts/lib/engine.mjs';
 import { loadWeeks, summary } from '../scripts/lib/week.mjs';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const h = new Function(['week5.js', 'shake.js', 'call.js', 'hello.js'].map(f => read('src/' + f)).join('\n') + ';return { helloPair, helloHead, swing, shakeOf, callsOf, stepOut, callWord, caller, lookBack, turnHeads };')();
+const h = new Function(['week5.js', 'shake.js', 'call.js', 'hello.js'].map(f => read('src/' + f)).join('\n') + ';return { gapDays, helloPair, helloHead, swing, shakeOf, callsOf, stepOut, callWord, caller, lookBack, turnHeads };')();
 // 시험에만 쓰는 값: 혼잡 시간, 가장 붐빌 때, 월세
 const T = { 가: [15, 145, 55], 나: [0, 95, 55], 다: [0, 90, 40], 라: [0, 80, 70], 마: [12, 120, 55], 바: [20, 150, 55] }, trip = st => ({ over: T[st][0], peak: T[st][1] }), rent = st => T[st]?.[2], end = st => T[st][1] - 20;
 const say = (week, ai, ...l) => ({ week, ai, places: l.map(st => ({ st })) }), pair = (...a) => { const p = h.helloPair(a, '회사', trip, rent, end); return p && [p.ai, p.week, p.hard, p.easy]; };
@@ -74,3 +74,4 @@ test('마우스는 누르지 않아도 흔들리고, 손가락은 대고 있을 
   finger.down(100); assert.equal(finger.move('touch', 118), 2); finger.up(); assert.equal(finger.move('touch', 200), 0);
   assert.equal(mouse.move('mouse', 401), 0, '1px 떨림은 세지 않는다');
 });
+test('1년 차이를 며칠로 바꿀 때 부풀리지 않는다', () => { assert.deepEqual([10, 24, 35, 61, 69].map(h.gapDays), ['', '꼬박 1일이에요', '꼬박 1일이에요', '꼬박 2.5일이에요', '꼬박 2.5일이에요']); });
