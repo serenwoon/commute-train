@@ -92,4 +92,4 @@ npm test
 
 더 보기: [기능](docs/features.md), [디자인](docs/design.md), [주소와 제목](docs/addresses.md), [모든 쪽](docs/pages.md), [자료 출처](docs/data.md)
 
-소재와 기능은 사람이 정했고, 계산, 코드, 글, 시험에 Claude Code를 썼습니다. 그림과 멜로디는 코드로 만들었고, 「내릴게요!」는 AI 목소리입니다.
+소재와 기능은 사람이 정했고, 계산, 코드, 글, 시험에 Claude Code를 썼습니다. 그림과 음악은 코드로 만들었고, 「내릴게요!」는 AI 목소리입니다.

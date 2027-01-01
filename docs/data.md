@@ -59,4 +59,4 @@ schedule:
 
 ## 소리
 
-「내릴게요!」는 사람 목소리가 아니라 AI 음성 합성 [Supertonic 3](https://huggingface.co/Supertone/supertonic-3)으로 만든 목소리입니다(OpenRAIL-M 라이선스). 배경 멜로디는 Claude Code가 이 게임을 위해 새로 지었고, 다른 효과음과 함께 브라우저가 연주합니다(`src/sound.js`).
+「내릴게요!」는 사람 목소리가 아니라 AI 음성 합성 [Supertonic 3](https://huggingface.co/Supertone/supertonic-3)으로 만든 목소리입니다(OpenRAIL-M 라이선스). 배경 음악과 환승 신호음은 Claude Code가 이 게임을 위해 새로 지어 코드로 만든 곡입니다(`scripts/music.py`). 국악의 5음음계와 굿거리장단을 쓰며, 지하철에서 실제로 쓰는 환승음악의 음원이나 선율은 쓰지 않았습니다. 다른 효과음은 브라우저가 만듭니다(`src/sound.js`).

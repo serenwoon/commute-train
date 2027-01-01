@@ -518,7 +518,7 @@ addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.
 /* 첫 장면. 강남역에 도착한 두 동네의 열차에서 「내릴게요!」라고 말해 본다. 꽉 찬 칸에서는 여러 번 말해야 문까지 간다 */
 let hi = null, mic = null;
 /* 소리. 켜고 끈 것은 기억한다 */
-const sfx = sounds(store.get()?.mute !== 1, [1, 2].map(i => `${BASE}voice/naeril-${i}.mp3`));
+const sfx = sounds(store.get()?.mute !== 1, [1, 2].map(i => `${BASE}voice/naeril-${i}.mp3`), { song: `${BASE}sound/song.mp3`, swap: `${BASE}sound/swap.mp3` });
 const sndShow = () => $('snd').setAttribute('aria-pressed', sfx.on);
 $('snd').onclick = () => { sfx.on = !sfx.on; store.set({ ...store.get(), mute: sfx.on ? 0 : 1 }); sndShow(); sfx.wake(); sfx.play('door'); };
 sndShow();
@@ -1226,6 +1226,7 @@ function frame(now) {
       if (s.look && s.i === peakAt && s.phase === 'ride') toast(`최고 혼잡 구간! ${load()}명`, load() <= s.legs[s.i].cap, 1.3);
       if (s.phase === 'swap') {
         toast(`${s.legs[s.i].key.length > 1 && s.legs[s.i].line === '2' ? '2호선 지선' : lineName(s.legs[s.i].key)}으로 환승!`, true, 1.4);
+        if (mode === 'ride') sfx.change();
         crowd = [];
         leaving = [];
         cnt = already(.6);
