@@ -518,7 +518,7 @@ addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.
 /* 첫 장면. 강남역에 도착한 두 동네의 열차에서 「내릴게요!」라고 말해 본다. 꽉 찬 칸에서는 여러 번 말해야 문까지 간다 */
 let hi = null, mic = null;
 /* 소리. 켜고 끈 것은 기억한다 */
-const sfx = sounds(store.get()?.mute !== 1);
+const sfx = sounds(store.get()?.mute !== 1, [1, 2].map(i => `${BASE}voice/naeril-${i}.mp3`));
 const sndShow = () => $('snd').setAttribute('aria-pressed', sfx.on);
 $('snd').onclick = () => { sfx.on = !sfx.on; store.set({ ...store.get(), mute: sfx.on ? 0 : 1 }); sndShow(); sfx.wake(); sfx.play('door'); };
 sndShow();
@@ -585,7 +585,7 @@ function helloCall(size = .5) {
   const a = $('stage').getBoundingClientRect(), z = $('start').getBoundingClientRect(), low = Math.min(a.bottom, z.top > a.top ? z.top : a.bottom) - a.top;
   b.style.top = Math.min(cv.getBoundingClientRect().top - a.top + H / 2 + R * 1.5, low - b.offsetHeight * 1.3 - 16) + 'px'; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   if (!calmMotion && navigator.vibrate) navigator.vibrate(out ? [14, 50, 14, 50, 14] : 90);
-  sfx.play(out ? 'out' : hi.said === 1 ? 'stuck' : 'budge');
+  sfx.say(hi.said); sfx.play(out ? 'out' : hi.said === 1 ? 'stuck' : 'budge', out ? .5 : .3);
   if (out) hi.seen[hi.at] = true;
   helloText();
 }
@@ -1203,6 +1203,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0);
   last = now;
   sfx.air(mode === 'ride' && s.phase === 'ride' ? 1 : 0, s && (mode === 'ride' || mode === 'hello') ? load() / s.legs[s.i].cap * 100 : 0);
+  sfx.music(!document.hidden && mode !== 'ride' && mode !== 'hello' && mode !== 'shake' && mode !== 'ready' && mode !== 'out');
   if (!W || !s || mode === 'pick' || mode === 'open' || mode === 'fix' || mode === 'end') return;
   clock += dt;
   let p = press();
