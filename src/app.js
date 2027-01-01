@@ -46,7 +46,9 @@ const rides = new Map(), tripOf = (st, to, sl) => {
 const THIS = String(new Date().getFullYear()).slice(2), day = d => (d.startsWith(THIS) ? '' : `20${d.slice(0, 2)}년 `) + `${+d.slice(2, 4)}월 ${+d.slice(4)}일 계약`.replace(/ /g, '\u00a0');
 const floorOf = c => c[6] > 0 ? ` ${c[6]}층` : c[6] < 0 ? ` 지하 ${-c[6]}층` : '';
 const size = c => `${Math.round(c[4])}⁠㎡(${(c[4] / 3.3058).toFixed(1)}평)`;
-const card = c => [`보증금 ${comma(c[2])}만`, c[0], NET.kind[c[5]] + floorOf(c), size(c), c[7] ? `${c[7]}년 지음` : '', day(c[1])].filter(Boolean);
+// 열차 속 휴대폰은 폭이 좁다. 해가 바뀌어 연도까지 적어도 잘리지 않게 점으로 줄인다
+const dot = d => d.startsWith(THIS) ? day(d) : `20${d.slice(0, 2)}.${+d.slice(2, 4)}.${+d.slice(4)} 계약`;
+const card = c => [`보증금 ${comma(c[2])}만`, c[0], NET.kind[c[5]] + floorOf(c), size(c), c[7] ? `${c[7]}년 지음` : '', dot(c[1])].filter(Boolean);
 const seenOf = s => s.read ? roomAt(s) + 1 : 0;
 // 보증금 1,000만 원에 맞춘 월세. 같은 건물 계약끼리 견주면 보증금 1,000만 원이 월 5만 원과 맞바뀐다(가운데값)
 const level = r => r[3] + 5 * (r[2] - 1000) / 1000, band = r => r[4] < 16 ? 0 : r[4] < 24 ? 1 : 2;
