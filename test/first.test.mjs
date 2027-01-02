@@ -25,6 +25,14 @@ test('첫 쪽의 첫 HTML에 두 열차의 그림과 첫 화면 배치 규칙이
   for (const x of ['#start h1', '#hpick', '#ride', '@media (max-width:359px)', '@media (max-height:700px)', '@media (max-height:539px) and (min-width:560px)', '@media (min-width:1000px)', '--big:', '--me:']) assert.ok(first.includes(x), x);
   assert.ok(first.length < 14000, first.length + '자'); assert.ok(h.indexOf('<style>') < h.indexOf('assets/style.css'), '전체 규칙이 뒤에 와야 화면이 달라지지 않는다');
 });
+test('첫 HTML의 글은 규칙보다 두 열차와 말풍선이 먼저 보이게 들어 있다', () => {
+  const h = page(''), other = page('to/gangnam'), at = x => h.indexOf(x);
+  if (!week.hello) return;
+  assert.ok(h.includes(`<b>${week.hello.hard}</b><small>월세 ${week.hello.won[0]}만</small>`) && at('id="hpick"') < at('id="rule"'));
+  assert.match(h, /<div id="call" role="status"><b>강남역이에요\. 내리세요!<\/b><span>노란 단추를/);
+  assert.ok(other.includes('<div id="call" role="status" hidden><b></b>') && /id="hpick"[^>]*><\/div>/.test(other));
+  assert.ok(css.includes('#start:not([data-hi])~#stage #call{display:none}'), '다시 온 사람에게는 말풍선이 잠깐도 보이지 않는다');
+});
 test('골라 넣은 규칙은 모두 style.css에 있는 그대로다', () => {
   const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const b of firstCss(css).split('\n').filter(x => /^[^@{}]+\{[^{}]+\}$/.test(x))) assert.ok(plain.includes(b), b.slice(0, 60));

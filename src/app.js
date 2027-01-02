@@ -547,10 +547,10 @@ function helloRoom(k) {
 }
 function helloText() {
   const k = hi.at, st = HP()[k], v = hi.seen[k], both = hi.seen[0] && hi.seen[1], [b, line] = $('call').children, all = need(k);
-  $('hpick').innerHTML = HP().map((x, i) => `<button type="button" data-k="${i}" aria-pressed="${i === k}"><b>${x}</b><small>월세 ${WEEK.hello.won[i]}만${hi.seen[i] ? `, <strong>${need(i)}번</strong>` : ''}</small></button>`).join('');
+  $('hpick').innerHTML = helloPick(WEEK.hello, k, i => hi.seen[i] ? `, <strong>${need(i)}번</strong>` : '');
   $('call').hidden = false;
-  b.textContent = hi.said ? callWord(hi.said, all) : '강남역이에요. 내리세요!';
-  line.textContent = v ? `${st}에서 온 열차, 한 칸에 ${load()}명!` : hi.said ? '한 번 더 「내릴게요!」' : hi.way === 'voice' ? '소리 내어 「내릴게요!」라고 말해 보세요' : '노란 단추를 누르거나 마이크로 말해 보세요';
+  b.textContent = hi.said ? callWord(hi.said, all) : HELLO_CALL[0];
+  line.textContent = v ? `${st}에서 온 열차, 한 칸에 ${load()}명!` : hi.said ? '한 번 더 「내릴게요!」' : hi.way === 'voice' ? '소리 내어 「내릴게요!」라고 말해 보세요' : HELLO_CALL[1];
   $('ride').textContent = both ? '내 회사로 해 보기' : v ? `${HP()[1 - k]} 열차에서 내리기` : hi.way === 'voice' ? '듣고 있어요. 「내릴게요!」' : '「내릴게요!」';
   $('hmic').hidden = !hi.can || hi.way === 'voice' || both; $('hmic').textContent = hi.ask ? '마이크를 허락해 주세요' : '마이크로 말하기';
   $('ride').classList.toggle('hear', hi.way === 'voice' && !v);
@@ -1005,6 +1005,7 @@ function home0() {
 /* 역 고르기 */
 function plan() {
   if (helloOn()) return hello();
+  $('start').removeAttribute('data-hi');
   for (const [id, i, t] of [['ph', src, '집 근처 역'], ['pw', dst, kindOf() === 'own' ? '회사 근처 역' : '내 회사에서 가까운 역']]) {
     $(id).innerHTML = `<small>${t}</small>${nm(i)}`;
     $(id).className = nm(i).length > 6 ? 'sm' : '';

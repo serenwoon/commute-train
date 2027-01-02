@@ -15,6 +15,9 @@ function helloPair(answers, to, trip, rentOf, endOf) {
   // 새로운 주, 월세가 같은 짝, AI가 먼저 추천한 동네, 차이가 큰 짝 순서로 고른다
   return l.sort((a, b) => (a.week < b.week ? 1 : a.week > b.week ? -1 : 0) || (a.save > 0) - (b.save > 0) || a.i - b.i || b.gap - a.gap)[0] || null;
 }
+// 첫 말풍선과 두 열차. 첫 HTML과 게임이 같은 글을 쓴다
+const HELLO_CALL = ['강남역이에요. 내리세요!', '노란 단추를 누르거나 마이크로 말해 보세요'];
+const helloPick = (p, at, note = () => '') => [p.hard, p.easy].map((x, i) => `<button type="button" data-k="${i}" aria-pressed="${i === at}"><b>${x}</b><small>월세 ${p.won[i]}만${note(i)}</small></button>`).join('');
 const yearGap = min => Math.round(min * YEAR / 60);
 // 그 시간을 이어 붙이면 며칠인지. 반나절 단위로 내려 적고, 하루가 안 되면 적지 않는다
 const gapDays = h => h < 24 ? '' : `꼬박 ${Math.floor(h / 12) / 2}일이에요`;

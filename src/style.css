@@ -79,7 +79,7 @@ h1,h2{margin:0;font-weight:900;font-size:clamp(27px,8vw,34px);line-height:1.14;l
 h1,.sheet h2,#etitle{font-family:var(--big);font-weight:400;letter-spacing:-.01em;line-height:1.12}
 h3{margin:22px 0 8px;font-size:17px;font-weight:900}
 p{margin:8px 0 0;word-break:keep-all}
-.small{font-size:13px;line-height:1.5;color:#54585c}
+.small{font-size:13px;line-height:1.5;color:#54585c;text-wrap:balance}
 /* 글 속의 링크는 줄 간격을 그대로 두고 누르는 자리만 위아래로 넓힌다 */
 a{padding-block:6px}
 .small a,#tby a,.five a,.map a,#dalt a{color:inherit;text-underline-offset:3px}
@@ -265,7 +265,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--deep);margin:0}
 #csub{margin:0;font-size:15px;line-height:1.4;text-wrap:pretty}
 .tip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:11px 0 0}
 /* 첫 장면. 두 열차에서 내려 보기 전에는 규칙과 회사 칸을 감춘다 */
-#start[data-hi]>:is(#rule,#wkbox,#ends,#via,#seen),#start[data-hi] :is(#alt,#back5,#vgo,#fresh),#start:not([data-hi]) :is(#hpick,#hskip){display:none}
+#start[data-hi]>:is(#rule,#wkbox,#ends,#via,#seen),#start[data-hi] :is(#alt,#back5,#vgo,#fresh),#start:not([data-hi]) :is(#hpick,#hskip),#start:not([data-hi])~#stage #call{display:none}
 #start[data-hi] #lead{min-height:3em}
 #start[data-hi] .opt{column-gap:8px}
 #start[data-hi=both] .opt{display:none}
@@ -315,7 +315,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--deep);margin:0}
 #spick [aria-pressed=true]{background:var(--ink);color:#fff}
 #spick :disabled{color:#62666a}
 #shake h2{font-size:clamp(26px,7.8vw,34px);margin-top:13px}
-#sline{margin:4px 0 0;font-size:15px;line-height:1.4;min-height:2.8em}
+#sline{text-wrap:balance;margin:4px 0 0;font-size:15px;line-height:1.4;min-height:2.8em}
 #sgo{justify-content:center;margin-top:8px}
 #shake .small{margin:9px 0 0}
 #choose .src{margin-top:3px}
